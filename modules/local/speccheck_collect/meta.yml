@@ -35,8 +35,16 @@ output:
           description: Groovy Map containing sample information
       - "*.speccheck.csv":
           type: file
-          description: speccheck's per-sample collect CSV - parsed metrics, per-check status columns and provenance
+          description: speccheck's concise per-sample collect CSV (<prefix>.speccheck.csv) - parsed metrics and per-check status columns; the one file the summaries merge
           pattern: "*.speccheck.csv"
+  - detailed:
+      - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "detailed.*.speccheck.csv":
+          type: file
+          description: Optional. The detailed CSV speccheck writes beside it (every field, with provenance); not merged by the summaries
+          pattern: "detailed.*.speccheck.csv"
 
 authors:
   - "@dfornika"

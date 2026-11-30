@@ -25,7 +25,12 @@ process SPECCHECK_COLLECT {
     path criteria, stageAs: 'criteria.csv?'   // optional custom criteria file
 
     output:
-    tuple val(meta), path("*.speccheck.csv"), emit: result
+    // speccheck writes two files per sample: the concise <prefix>.speccheck.csv
+    // (what the summaries merge) and detailed.<prefix>.speccheck.csv (every
+    // field). Named exactly, so `result` is one file - a `*.speccheck.csv`
+    // glob matches both and emits a list.
+    tuple val(meta), path("${task.ext.prefix ?: meta.id}.speccheck.csv"),          emit: result
+    tuple val(meta), path("detailed.${task.ext.prefix ?: meta.id}.speccheck.csv"), emit: detailed, optional: true
     tuple val("${task.process}"), val('speccheck'), eval("speccheck --version 2>&1 | sed 's/.*version: //'"), topic: versions, emit: versions_speccheck
 
     when:
@@ -58,5 +63,6 @@ process SPECCHECK_COLLECT {
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
     printf 'sample_id,speccheck_qc\\n%s,PASS\\n' '${meta.id}' > ${prefix}.speccheck.csv
+    cp ${prefix}.speccheck.csv detailed.${prefix}.speccheck.csv
     """
 }
