@@ -1,0 +1,41 @@
+nextflow_process {
+
+    name "Test Process SPECCHECK_COLLECT"
+    script "../main.nf"
+    process "SPECCHECK_COLLECT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "speccheck_collect"
+
+    // speccheck writes <id>.speccheck.csv and detailed.<id>.speccheck.csv; the
+    // stub does too. `result` must be the one concise file, not a list of
+    // both: grouped and staged for a summary, a list of lists is not a valid
+    // path input (the per-group speccheck reports failed on exactly that).
+
+    test("result is the single concise CSV; the detailed CSV is a separate output") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'S1', platform:'illumina' ],
+                    [file("\${projectDir}/tests/data/speccheck_group/S1.speccheck.csv", checkIfExists: true)],
+                    'Escherichia coli'
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def result = process.out.result.get(0)
+            assert !(result.get(1) instanceof List)
+            assert file(result.get(1).toString()).name == 'S1.speccheck.csv'
+            assert file(process.out.detailed.get(0).get(1).toString()).name == 'detailed.S1.speccheck.csv'
+        }
+    }
+}
