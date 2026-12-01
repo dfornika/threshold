@@ -41,6 +41,7 @@ include { SPECCHECK_CRITERIA } from '../../modules/local/speccheck_criteria/main
 include { SPECCHECK_COLLECT } from '../../modules/local/speccheck_collect/main'
 include { SPECCHECK_SUMMARY } from '../../modules/local/speccheck_summary/main'
 include { samplesheetToList } from 'plugin/nf-schema'
+include { checkedOrganism } from './species_check_table'
 include { parseProjectCriteria } from './project_criteria'
 include { hasProjectCriteria } from './project_criteria'
 
@@ -51,7 +52,7 @@ workflow SPECCHECK {
     ch_quast_report     // tuple(meta, report.tsv) - from ASSEMBLY_ANALYSIS
     ch_checkm2_report   // tuple(meta, quality_report.tsv) - from ASSEMBLY_ANALYSIS (only with --checkm2_db)
     ch_busco_report     // tuple(meta, short_summary.*.txt) - from ASSEMBLY_ANALYSIS (only with --busco_db)
-    ch_sylph_profile    // tuple(meta, profile.tsv) - from SPECIES_ID
+    ch_sylph_profile    // tuple(meta, profile.tsv) - from SPECIES_ID (SPECIES_ID.sylph_pooled: same-group hits as one row)
     ch_fastp_json       // tuple(meta, json) - from READ_QC_AND_DEHOSTING (Illumina only)
     ch_depth            // tuple(meta, depth.tsv) - GHRU-style depth table from ALIGNMENT_QC (isolates with a reference)
 
@@ -65,8 +66,9 @@ workflow SPECCHECK {
         // one value per joined channel, so remainder joins pad predictably.
         def ch_organism = ch_species_check.map { meta, tsv ->
             def cols = tsv.text.trim().split('\t')
-            def usable = cols[2] in ['match', 'not_checked'] && cols[6] && cols[6] != 'NA'
-            tuple(meta.id, [name: usable ? cols[6] : null, verdict: cols[2]])
+            def organism = checkedOrganism(cols)
+            def usable = cols[2] in ['match', 'not_checked'] && organism
+            tuple(meta.id, [name: usable ? organism : null, verdict: cols[2]])
         }
 
         // Anchor on the QUAST report (one per assembled isolate) and join

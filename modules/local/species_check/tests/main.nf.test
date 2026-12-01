@@ -1,0 +1,106 @@
+nextflow_process {
+
+    name "Test Process SPECIES_CHECK"
+    script "../main.nf"
+    process "SPECIES_CHECK"
+
+    tag "modules"
+    tag "modules_local"
+    tag "species_check"
+
+    // tests/data/species_groups: sylph reports 50.8% Shigella flexneri and
+    // 49.2% E. coli for one sample, which is one species to us. Columns of the
+    // species_check line: 2 verdict, 4 accession, 6 species_name, 8 taxonomic
+    // abundance, 9 n_hits, 12 sequence abundance, then (the last three)
+    // species_group, group_species_name, group_n_hits.
+
+    test("a Shigella / E. coli split is one pooled species that matches an E. coli expectation") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'S1', platform:'nanopore', sample_type:'isolate', expected_taxid:'562' ],
+                    file("\${projectDir}/tests/data/species_groups/split.sylph.tsv", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("\${projectDir}/tests/data/species_groups/manifest.csv", checkIfExists: true)
+                input[2] = []
+                input[3] = file("\${projectDir}/tests/data/species_groups/species_groups.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def cols = file(process.out.result.get(0).get(1).toString()).text.trim().split('\t')
+            assert cols[2] == 'match'
+            assert cols[6] == 'Shigella flexneri'       // the pool's best hit, reported truthfully
+            assert cols[9] == '2'                       // two sylph hits...
+            assert cols[12] == '100'                    // ...pooled to the whole sample
+            assert cols[23] == 'escherichia_shigella'
+            assert cols[24] == 'Escherichia coli'       // what speccheck and BUSCO use
+            assert cols[25] == '2'
+
+            // speccheck gets ONE genome, named as the canonical species
+            def pooled = file(process.out.pooled_profile.get(0).get(1).toString()).readLines()
+            assert pooled.size() == 2                   // header + one row
+            assert pooled[1].contains('Escherichia coli [escherichia_shigella pooled')
+        }
+    }
+
+    test("without species groups the same sample is a mismatch for E. coli") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'S1', platform:'nanopore', sample_type:'isolate', expected_taxid:'562' ],
+                    file("\${projectDir}/tests/data/species_groups/split.sylph.tsv", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("\${projectDir}/tests/data/species_groups/manifest.csv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def cols = file(process.out.result.get(0).get(1).toString()).text.trim().split('\t')
+            assert cols[2] == 'mismatch'
+            assert cols[23] == 'NA'
+            assert file(process.out.pooled_profile.get(0).get(1).toString()).readLines().size() == 3   // both genomes kept
+        }
+    }
+
+    test("a contaminant outside the group stays a separate hit") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'S2', platform:'nanopore', sample_type:'isolate', expected_taxid:'562' ],
+                    file("\${projectDir}/tests/data/species_groups/contaminated.sylph.tsv", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("\${projectDir}/tests/data/species_groups/manifest.csv", checkIfExists: true)
+                input[2] = []
+                input[3] = file("\${projectDir}/tests/data/species_groups/species_groups.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def cols = file(process.out.result.get(0).get(1).toString()).text.trim().split('\t')
+            assert cols[2] == 'match'
+            assert cols[9] == '3'
+            assert cols[12] == '95'                     // the pool, not 100: 5% is Salmonella
+            def pooled = file(process.out.pooled_profile.get(0).get(1).toString()).readLines()
+            assert pooled.size() == 3                   // header + the pool + the Salmonella row
+            assert pooled[2].contains('Salmonella enterica')
+        }
+    }
+}

@@ -26,6 +26,7 @@ include { loadBuscoLineageTable } from './busco_lineage'
 include { resolveBuscoLineage } from './busco_lineage'
 include { ASSEMBLY_SUMMARY  } from '../../modules/local/assembly_summary/main'
 include { isEmptyFasta      } from './assembly_checks'
+include { checkedOrganism   } from './species_check_table'
 include { noAssemblyRow     } from './assembly_checks'
 
 workflow ASSEMBLY_ANALYSIS {
@@ -212,7 +213,7 @@ workflow ASSEMBLY_ANALYSIS {
 
             def ch_organism_by_id = ch_species_check.map { m, tsv ->
                 def cols = tsv.text.trim().split('\t')
-                tuple(m.id, (cols[2] in ['match', 'not_checked'] && cols[6] != 'NA') ? cols[6] : null)
+                tuple(m.id, cols[2] in ['match', 'not_checked'] ? checkedOrganism(cols) : null)
             }
 
             def ch_busco_in = ch_assembly

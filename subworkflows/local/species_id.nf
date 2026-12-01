@@ -9,6 +9,9 @@
 // Databases (see project_dbs.nf): --sylph_db / --kraken2_db are the defaults;
 // projects listed in --project_sylph_dbs / --project_kraken2_dbs are screened
 // ONLY against their own databases ('default' stands for the default one).
+//   Species groups (--species_groups, default assets/species_groups.csv): taxa
+//            sylph can't tell apart, such as E. coli and Shigella, are pooled
+//            by SPECIES_CHECK into one species (see bin/check_species.py).
 //   sylph    always runs (it names the genome, which reference selection uses).
 //            All of a sample's databases go to one sylph call, so the profile
 //            is a single joint one across databases.
@@ -40,6 +43,7 @@ workflow SPECIES_ID {
     def ch_species_check = channel.empty()
     def ch_species_check_summary = channel.value([])
     def ch_sylph_profile = channel.empty()
+    def ch_sylph_pooled = channel.empty()
 
     if (!params.skip_species_id) {
         // Each sample's databases: its project's or the default, per tool. For
@@ -108,8 +112,12 @@ workflow SPECIES_ID {
             .map { _id, meta, profile, reports -> tuple(meta, profile, reports ?: []) }
 
         def ch_project_taxids = params.project_expected_taxids ? file(params.project_expected_taxids, checkIfExists: true) : []
-        def species_check_out = SPECIES_CHECK(ch_check_in, ch_species_id_manifest, ch_project_taxids)
+        // Taxa to pool as one species (E. coli / Shigella): the bundled table, or
+        // --species_groups in its place.
+        def ch_species_groups = channel.value(file(params.species_groups ?: "${projectDir}/assets/species_groups.csv", checkIfExists: true))
+        def species_check_out = SPECIES_CHECK(ch_check_in, ch_species_id_manifest, ch_project_taxids, ch_species_groups)
         ch_species_check = species_check_out.result
+        ch_sylph_pooled = species_check_out.pooled_profile
 
         // .ifEmpty([]): collectFile emits nothing at all (not even the seed
         // header) if its input is empty - e.g. every sample is amplicon_16s -
@@ -120,7 +128,7 @@ workflow SPECIES_ID {
                 name: 'species_check_summary.tsv',
                 storeDir: "${outdir}/summary/stage_tables",
                 sort: { file -> file.name },   // by file name (= sample), not full work-dir path, so row order is stable across runs
-                seed: "sample\tplatform\tverdict\texpected_taxid\taccession\tspecies_taxid\tspecies_name\tadjusted_ani\ttaxonomic_abundance\tn_hits\texpected_source\tmatched_taxid\tsequence_abundance\tsylph_dbs\tsylph_classified_pct\tkraken2_verdict\tkraken2_matched_taxid\tkraken2_expected_pct\tkraken2_classified_pct\tkraken2_top_taxon\tkraken2_top_pct\tkraken2_dbs\tkraken2_best_db\n"
+                seed: "sample\tplatform\tverdict\texpected_taxid\taccession\tspecies_taxid\tspecies_name\tadjusted_ani\ttaxonomic_abundance\tn_hits\texpected_source\tmatched_taxid\tsequence_abundance\tsylph_dbs\tsylph_classified_pct\tkraken2_verdict\tkraken2_matched_taxid\tkraken2_expected_pct\tkraken2_classified_pct\tkraken2_top_taxon\tkraken2_top_pct\tkraken2_dbs\tkraken2_best_db\tspecies_group\tgroup_species_name\tgroup_n_hits\n"
             )
             .ifEmpty([])
     }
@@ -130,4 +138,5 @@ workflow SPECIES_ID {
     species_check_summary = ch_species_check_summary  // path (or []) - for SAMPLE_SUMMARY
     multiqc_files         = ch_multiqc_files   // tuple(meta, file) - per-sample MultiQC inputs, with meta for per-group reports
     sylph_profile         = ch_sylph_profile          // tuple(meta, profile.tsv) - empty channel if species ID is skipped
+    sylph_pooled          = ch_sylph_pooled           // tuple(meta, <id>.sylph_pooled.tsv) - the profile with same-group hits as one row, for speccheck
 }

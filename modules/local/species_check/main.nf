@@ -11,9 +11,12 @@ process SPECIES_CHECK {
     tuple val(meta), path(profile), path(kraken2_reports, stageAs: 'kraken2/*')   // kraken2 reports (one per kraken2 database); [] when the sample has none
     path  manifest, stageAs: 'manifest.csv?'   // accession,...,taxid,species_taxid,species_name[,lineage_taxids] - required when there are expected taxa
     path  project_taxids, stageAs: 'project_expected_taxids.csv?'   // optional: project_id,expected_taxid (one-to-many)
+    path  species_groups, stageAs: 'species_groups.csv?'           // optional: group,taxid,species_name - taxa to pool as one species (E. coli / Shigella)
 
     output:
     tuple val(meta), path("*.species_check.tsv"), emit: result
+    // the sylph profile with each pool of same-group hits as ONE row (identical to the profile when nothing is pooled); what speccheck reads
+    tuple val(meta), path("*.sylph_pooled.tsv"), emit: pooled_profile
 
     when:
     task.ext.when == null || task.ext.when
@@ -27,6 +30,7 @@ process SPECIES_CHECK {
     // The script applies the precedence: the sample's own expected_taxid,
     // else its project's taxids from project_expected_taxids.csv.
     def dbs_arg      = meta.sylph_dbs ? "--sylph-dbs '${meta.sylph_dbs}'" : ''
+    def groups_arg   = species_groups ? "--species-groups ${species_groups}" : ''
     def project_arg  = project_taxids && meta.project_id ? "--project-id '${meta.project_id}' --project-expected-taxids ${project_taxids}" : ''
     """
     check_species.py \\
@@ -35,6 +39,8 @@ process SPECIES_CHECK {
         --sample-type ${meta.sample_type} \\
         ${expected_arg} \\
         ${project_arg} \\
+        ${groups_arg} \\
+        --pooled-profile-out ${prefix}.sylph_pooled.tsv \\
         ${dbs_arg} \\
         ${kraken2_args} \\
         ${args} \\
@@ -45,6 +51,7 @@ process SPECIES_CHECK {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    printf '%s\\t%s\\tstub\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\t0\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\n' "${meta.id}" "${meta.platform}" > ${prefix}.species_check.tsv
+    printf '%s\\t%s\\tstub\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\t0\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\t0\\n' "${meta.id}" "${meta.platform}" > ${prefix}.species_check.tsv
+    cp ${profile} ${prefix}.sylph_pooled.tsv
     """
 }

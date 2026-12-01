@@ -45,7 +45,7 @@ Only the stages that ran for the sample are present.
 | `reads_qc/fastp/`     | fastp reports (Illumina), trimming and final pass                                                                     |
 | `reads_qc/fastplong/` | fastplong reports (Nanopore)                                                                                          |
 | `dehost/`             | `<id>.dehost.stats.tsv`; the reads themselves only on request (`--publish_dehosted_reads`, or the samplesheet column) |
-| `species_id/`         | `<id>.species_check.tsv`, the verdict against the samplesheet                                                         |
+| `species_id/`         | `<id>.species_check.tsv`, the verdict against the samplesheet; `<id>.sylph_pooled.tsv`, the profile speccheck reads   |
 | `species_id/sylph/`   | the sylph profile                                                                                                     |
 | `species_id/kraken2/` | kraken2 reports, one per database, when `--kraken2_db` is set                                                         |
 | `assembly/`           | `<id>.contigs.fa` (and `<id>.contigs.reoriented.fa` for Nanopore when dnaapler succeeded), `<id>.genome_size.txt`     |

@@ -1,0 +1,4 @@
+Sample_file	Genome_file	Adjusted_ANI	Eff_cov	ANI_5-95_percentile	Eff_lambda	Lambda_5-95_percentile	Median_cov	Mean_cov_geq1	Containment_ind	Naive_ANI	kmers_reassigned	Contig_name	Taxonomic_abundance	Sequence_abundance
+s.fq	GCF_000006925.2_genomic.fna.gz	99.3	30	99-100	1	1	30	30	900/1000	99	0	NZ_CP000266.1 Shigella flexneri 2a str. 301 chromosome	48.0	48.0
+s.fq	GCF_000005845.2_genomic.fna.gz	99.2	30	99-100	1	1	30	30	900/1000	99	0	NC_000913.3 Escherichia coli str. K-12 substr. MG1655, complete genome	47.0	47.0
+s.fq	GCF_000006945.2_genomic.fna.gz	98.9	30	99-100	1	1	30	30	900/1000	99	0	NC_003197.2 Salmonella enterica serovar Typhimurium str. LT2, complete genome	5.0	5.0

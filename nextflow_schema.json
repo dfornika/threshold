@@ -336,6 +336,15 @@
                     "description": "CSV (accession,...,taxid,species_taxid,species_name) mapping reference genome accessions to NCBI taxonomy. Required when any sample has an expected_taxid, since sylph's own output carries no taxonomy; also gives readable species names in the output.",
                     "fa_icon": "fas fa-table"
                 },
+                "species_groups": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "description": "Optional CSV of group,taxid,species_name: taxa to pool and treat as one species in the species check, used in place of the pipeline's default (assets/species_groups.csv, E. coli and Shigella).",
+                    "help_text": "sylph, like any genome-based method, cannot separate taxa that are genomically one species, so it splits the reads between them (e.g. 50.8% Shigella flexneri, 49.2% E. coli). Hits of one group in a sample are pooled into one species; a pooled result matches an expected taxid if any of its hits does or if the taxid is a member of the group. species_name, on one row per group, is the canonical species used for speccheck thresholds and BUSCO lineage. Only list taxa you are happy to treat as interchangeable: a group also hides a swap between its members. A file with only the header disables pooling.",
+                    "fa_icon": "fas fa-object-group"
+                },
                 "project_alignment_refs": {
                     "type": "string",
                     "format": "file-path",
