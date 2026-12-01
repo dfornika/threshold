@@ -14,6 +14,7 @@ include { samplesheetToList         } from 'plugin/nf-schema'
 include { parseProjectDbs           } from '../project_dbs'
 include { projectDbProblems         } from '../project_dbs'
 include { projectRefProblems        } from '../project_refs'
+include { projectCriteriaProblems   } from '../project_criteria'
 include { failedTasks               } from '../failed_tasks'
 include { failedTasksTsv            } from '../failed_tasks'
 include { parseTrace                } from '../failed_tasks'
@@ -146,6 +147,17 @@ workflow PIPELINE_INITIALISATION {
         ref_checks.warnings.each { warning -> log.warn(warning) }
         if (ref_checks.errors) {
             error("Problem with --project_alignment_refs:\n  - " + ref_checks.errors.join("\n  - "))
+        }
+    }
+
+    // --project_speccheck_overrides: one overrides file per project, which
+    // must exist and have the criteria file's columns.
+    if (params.project_speccheck_overrides) {
+        def criteria_rows = samplesheetToList(params.project_speccheck_overrides, "${projectDir}/assets/schema_project_speccheck_overrides.json")
+        def criteria_checks = projectCriteriaProblems(samplesheet_rows.collect { row -> row[0] }, criteria_rows)
+        criteria_checks.warnings.each { warning -> log.warn(warning) }
+        if (criteria_checks.errors) {
+            error("Problem with --project_speccheck_overrides:\n  - " + criteria_checks.errors.join("\n  - "))
         }
     }
 

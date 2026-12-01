@@ -395,6 +395,16 @@
                     "description": "Skip species-specific QC thresholds (speccheck, including QualiBact thresholds) for assembled isolates.",
                     "fa_icon": "fas fa-forward"
                 },
+                "project_speccheck_overrides": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "schema": "assets/schema_project_speccheck_overrides.json",
+                    "description": "Optional CSV of project_id,overrides: per-project speccheck criteria, layered over the default criteria for that project's samples.",
+                    "help_text": "Each overrides file has the criteria file's columns (species,assembly_type,software,field,operator,value,severity,source,special_field). A row replaces every base row with the same species/assembly_type/software/field; operator `drop` removes them; other rows are added. Typical use: a depth threshold per project, with separate DepthParser.short and DepthParser.long rows. Projects not listed use the default criteria. One row per project; relative paths are resolved from the launch directory.",
+                    "fa_icon": "fas fa-file-csv"
+                },
                 "speccheck_criteria": {
                     "type": "string",
                     "format": "file-path",

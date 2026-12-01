@@ -23,9 +23,9 @@ input:
     - organism:
         type: string
         description: Species name (NCBI), used to select criteria rows and passed as metadata so the QualiBact compatibility check uses the right scheme
-  - - criteria:
+    - criteria:
         type: file
-        description: Optional custom criteria CSV (default - speccheck's bundled criteria)
+        description: This sample's criteria CSV - the pipeline's default, or the default with the sample's project's overrides applied (see speccheck_criteria)
         pattern: "*.csv"
 
 output:
