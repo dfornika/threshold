@@ -421,6 +421,23 @@ start from a copy of speccheck's `criteria.csv` and add these rows. The depth is
 measured against the sample's reference genome, so it reflects the reference
 choice (a species representative unless the samplesheet names one).
 
+### Failures don't stop the run
+
+One sample's failure must not stop a run of dozens of samples. Per-sample steps
+that fail are retried and, if they still fail, **skipped**: that sample has no
+result from the step (and from anything that depends on it), and every other
+sample carries on. A task killed for a resource reason (out of memory or time)
+is retried up to twice with more resources; any other failure is retried once,
+in case it was transient. The all-samples steps (`MULTIQC`, `SPECCHECK_SUMMARY`,
+`SAMPLE_SUMMARY`) are strict: if one fails, the run stops after the tasks in
+flight, because the deliverables would be incomplete.
+
+A skipped task isn't silent. When the run ends the pipeline logs a warning
+naming each one and writes `summary/failed_tasks.tsv` (process, tag, exit
+status, attempts, work directory; header only if nothing failed). The run still
+reports success, so check that file after a run with many samples. The
+sample's row in `sample_summary.csv` simply has no values for the missing steps.
+
 ### Cleaning up the work directory
 
 `--cleanup_workdir` (off by default) deletes the work directory once a run

@@ -116,7 +116,8 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        bccdcphl_threshold_out
+        bccdcphl_threshold_out,
+        "${params.outdir}/run_info/pipeline_info/execution_trace_${params.trace_report_suffix}.txt"
     )
 }
 
