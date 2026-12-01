@@ -412,8 +412,8 @@ and regenerate:
 
 ```bash
 pip install speccheck-qc==<version the pipeline runs>   # in a venv
-python3 scripts/build_speccheck_criteria.py             # rewrites assets/speccheck_criteria.csv
-python3 scripts/build_speccheck_criteria.py --check     # exit 1 if it is stale
+python3 bin/build_speccheck_criteria.py             # rewrites assets/speccheck_criteria.csv
+python3 bin/build_speccheck_criteria.py --check     # exit 1 if it is stale
 ```
 
 The overrides file has the same columns as a criteria file. An override row
@@ -449,6 +449,43 @@ Escherichia coli,long,DepthParser.long,Depth,>=,20,fail,threshold,
 
 The depth is measured against the sample's reference genome, so it reflects the
 reference choice (a species representative unless the samplesheet names one).
+
+**Per project.** Depth requirements usually differ by project, so a project can
+have its own override rows (`--project_speccheck_overrides`), layered over the
+default criteria for that project's samples only. The CSV has one row per
+project and names its overrides file:
+
+```csv title="project_speccheck_overrides.csv"
+project_id,overrides
+tb_surveillance,/path/to/tb_overrides.csv
+enterics,/path/to/enterics_overrides.csv
+```
+
+Each overrides file has the criteria file's columns and the same semantics as
+`assets/speccheck_criteria_overrides.csv` (replace by
+`species, assembly_type, software, field`; `drop` removes), applied on top of
+the default criteria, or of `--speccheck_criteria`. For example, a project that
+needs 30x for short reads and 20x for long reads, whatever the species:
+
+```csv title="tb_overrides.csv"
+species,assembly_type,software,field,operator,value,severity,source,special_field
+all,short,DepthParser.short,Depth,>=,30,fail,,
+all,long,DepthParser.long,Depth,>=,20,fail,,
+```
+
+- Samples of a project that isn't listed, and samples with no project, use the
+  default criteria unchanged.
+- The merged criteria for each project are published to
+  `by_project/<project>/speccheck/speccheck_criteria.csv`, so a result can be
+  traced to its thresholds.
+- Checked at startup: each overrides file exists and has the criteria file's
+  columns; a project is listed once; a project with no samples gets a warning.
+  A `drop` that matches nothing in the base criteria stops the run: it is
+  almost certainly a typo.
+- The all-samples speccheck summary mixes samples judged by different
+  criteria; each project's own report (`by_project/<project>/speccheck/`)
+  reflects its thresholds.
+- Relative paths are resolved from the launch directory.
 
 ### Failures don't stop the run
 

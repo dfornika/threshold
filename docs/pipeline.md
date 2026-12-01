@@ -66,7 +66,8 @@ caveats.
    samplesheet (or there was no expected taxid). Toggle with `--skip_speccheck`;
    the criteria are `assets/speccheck_criteria.csv` (speccheck's bundled ones
    with our overrides applied; see [speccheck criteria](usage.md#speccheck-criteria)),
-   or your own file via `--speccheck_criteria`. The alignment QC's mean depth
+   or your own file via `--speccheck_criteria`, with per-project overrides
+   (`--project_speccheck_overrides`, e.g. a depth threshold per read type). The alignment QC's mean depth
    is included as a depth table, but the default criteria have no depth rows,
    so depth is only reported until the overrides add
    `DepthParser.short` / `DepthParser.long` rows (see

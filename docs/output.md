@@ -60,7 +60,9 @@ Only the stages that ran for the sample are present.
 For each field in `--multiqc_group_by` (default `project_id`), each value gets a
 MultiQC report, a `sample_summary.csv` filtered to its samples, and speccheck's
 report over just those samples (`speccheck/`: `report.csv`, `report.full.csv`,
-`report.html`, only for groups with at least one speccheck result):
+`report.html`, only for groups with at least one speccheck result; for a
+project with `--project_speccheck_overrides` also `speccheck_criteria.csv`, the
+criteria its samples were judged against):
 
 ```
 by_project/<project_id>/    project_id-<value>_multiqc_report.html, sample_summary.csv, speccheck/

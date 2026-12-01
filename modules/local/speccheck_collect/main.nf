@@ -21,8 +21,9 @@ process SPECCHECK_COLLECT {
     // QC outputs speccheck can parse (QUAST report.tsv, sylph profile, fastp
     // JSON, CheckM2 quality report). Each is staged into its own numbered
     // directory: QUAST's and sylph's files are both named <sample>.tsv here.
-    tuple val(meta), path(qc_files, stageAs: 'inputs/?/*'), val(organism)
-    path criteria, stageAs: 'criteria.csv?'   // optional custom criteria file
+    // criteria: this sample's file - the default, or the default with its
+    // project's overrides applied (see SPECCHECK_CRITERIA).
+    tuple val(meta), path(qc_files, stageAs: 'inputs/?/*'), val(organism), path(criteria, stageAs: 'criteria.csv')
 
     output:
     // speccheck writes two files per sample: the concise <prefix>.speccheck.csv
@@ -40,7 +41,6 @@ process SPECCHECK_COLLECT {
     def args          = task.ext.args ?: ''
     def prefix        = task.ext.prefix ?: "${meta.id}"
     def assembly_type = meta.platform == 'nanopore' ? 'long' : 'short'
-    def criteria_arg  = criteria ? "--criteria-file ${criteria}" : ''
     def species       = organism.toString().replace("'", "'\\''")
     // The species goes in both --organism (selects speccheck's criteria rows)
     // and a metadata `species` column: speccheck's QualiBact compatibility
@@ -54,7 +54,7 @@ process SPECCHECK_COLLECT {
         --organism '${species}' \\
         --assembly-type ${assembly_type} \\
         --metadata metadata.csv \\
-        ${criteria_arg} \\
+        --criteria-file ${criteria} \\
         ${args} \\
         --output-file ${prefix}.speccheck.csv
     """
@@ -62,7 +62,9 @@ process SPECCHECK_COLLECT {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    printf 'sample_id,speccheck_qc\\n%s,PASS\\n' '${meta.id}' > ${prefix}.speccheck.csv
+    # records which criteria file the sample was given (the staged name is a link
+    # to it), so tests can check the per-project routing
+    printf 'sample_id,speccheck_qc,criteria\\n%s,PASS,%s\\n' '${meta.id}' "\$(basename \$(readlink criteria.csv))" > ${prefix}.speccheck.csv
     cp ${prefix}.speccheck.csv detailed.${prefix}.speccheck.csv
     """
 }

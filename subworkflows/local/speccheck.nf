@@ -27,13 +27,22 @@
 // doubt, so the sample is skipped with a warning rather than checked against
 // possibly the wrong species' thresholds.
 //
+// Thresholds: the default criteria, with a project's own rows layered over them
+// for that project's samples (--project_speccheck_overrides). The all-samples
+// summary therefore mixes samples judged by different criteria; each project's
+// merged criteria are published to by_project/<project>/speccheck/.
+//
 // SPECCHECK_COLLECT runs per sample; SPECCHECK_SUMMARY merges them into
 // speccheck's report (report.csv / report.full.csv / report.html), adding a
 // QualiBact-compatibility verdict (qualibact_qc).
 //
 
+include { SPECCHECK_CRITERIA } from '../../modules/local/speccheck_criteria/main'
 include { SPECCHECK_COLLECT } from '../../modules/local/speccheck_collect/main'
 include { SPECCHECK_SUMMARY } from '../../modules/local/speccheck_summary/main'
+include { samplesheetToList } from 'plugin/nf-schema'
+include { parseProjectCriteria } from './project_criteria'
+include { hasProjectCriteria } from './project_criteria'
 
 workflow SPECCHECK {
 
@@ -89,9 +98,32 @@ workflow SPECCHECK {
         // Our default criteria (assets/speccheck_criteria.csv: speccheck's bundled
         // criteria with assets/speccheck_criteria_overrides.csv layered over
         // them), or the --speccheck_criteria file in their place.
-        def ch_criteria = channel.value(file(params.speccheck_criteria ?: "${projectDir}/assets/speccheck_criteria.csv", checkIfExists: true))
+        def ch_base_criteria = channel.value(file(params.speccheck_criteria ?: "${projectDir}/assets/speccheck_criteria.csv", checkIfExists: true))
 
-        def speccheck_collect_out = SPECCHECK_COLLECT(ch_collect_in, ch_criteria)
+        // Projects with their own thresholds (--project_speccheck_overrides):
+        // one merged criteria file per project - the base criteria with the
+        // project's override rows layered over them (see project_criteria.nf).
+        def project_overrides = parseProjectCriteria(params.project_speccheck_overrides ? samplesheetToList(params.project_speccheck_overrides, "${projectDir}/assets/schema_project_speccheck_overrides.json") : [])
+        def ch_project_criteria = SPECCHECK_CRITERIA(
+            channel.fromList(project_overrides.collect { project, path -> tuple(project, file(path, checkIfExists: true)) }),
+            ch_base_criteria
+        ).criteria
+
+        // Each sample gets its criteria file: its project's merged one, else the
+        // base. The project's file joins on the project id (combine by key: many
+        // samples to one file).
+        def ch_routed = ch_collect_in.branch { meta, _files, _organism ->
+            project: hasProjectCriteria(meta, project_overrides)
+            base:    true
+        }
+        def ch_with_project = ch_routed.project
+            .map { meta, files, organism -> tuple(meta.project_id.toString(), meta, files, organism) }
+            .combine(ch_project_criteria, by: 0)
+            .map { _project, meta, files, organism, criteria -> tuple(meta, files, organism, criteria) }
+        def ch_with_base = ch_routed.base.combine(ch_base_criteria)
+        def ch_collect_routed = ch_with_project.mix(ch_with_base)
+
+        def speccheck_collect_out = SPECCHECK_COLLECT(ch_collect_routed)
         ch_results = speccheck_collect_out.result
 
         // collect() emits nothing if no sample reached speccheck, so the

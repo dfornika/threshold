@@ -114,7 +114,7 @@ def main():
     out = Path(args.output)
     if args.check:
         if not out.exists() or out.read_text(encoding="utf-8") != text:
-            sys.exit(f"{out} is out of date: re-run scripts/build_speccheck_criteria.py")
+            sys.exit(f"{out} is out of date: re-run bin/build_speccheck_criteria.py")
         return
     out.write_text(text, encoding="utf-8")
 
