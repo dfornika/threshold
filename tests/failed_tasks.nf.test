@@ -1,0 +1,99 @@
+nextflow_function {
+
+    name "Failed-task report"
+    script "../subworkflows/local/failed_tasks.nf"
+    tag "functions"
+
+    // task_id, process, tag, name, status, exit, attempt, workdir
+    def trace = [
+        "task_id\tprocess\ttag\tname\tstatus\texit\tattempt\tworkdir",
+        "1\tTHRESHOLD:FASTP\tS1\tTHRESHOLD:FASTP (S1)\tCOMPLETED\t0\t1\t/w/aa/1",
+        "2\tTHRESHOLD:ASSEMBLY_ANALYSIS:CHECKM2_PREDICT\tS2\tTHRESHOLD:ASSEMBLY_ANALYSIS:CHECKM2_PREDICT (S2)\tFAILED\t1\t1\t/w/bb/2",
+        "3\tTHRESHOLD:ASSEMBLY_ANALYSIS:CHECKM2_PREDICT\tS2\tTHRESHOLD:ASSEMBLY_ANALYSIS:CHECKM2_PREDICT (S2)\tFAILED\t1\t2\t/w/bb/3",
+        "4\tTHRESHOLD:SPECIES_ID:SYLPH_PROFILE\tS3\tTHRESHOLD:SPECIES_ID:SYLPH_PROFILE (S3)\tFAILED\t137\t1\t/w/cc/4",
+        "5\tTHRESHOLD:SPECIES_ID:SYLPH_PROFILE\tS3\tTHRESHOLD:SPECIES_ID:SYLPH_PROFILE (S3)\tCOMPLETED\t0\t2\t/w/cc/5",
+        "6\tTHRESHOLD:FASTP\tS4\tTHRESHOLD:FASTP (S4)\tCACHED\t0\t1\t/w/dd/6",
+    ].join("\n") + "\n"
+
+    test("parseTrace reads the header and the rows") {
+
+        function "parseTrace"
+
+        when {
+            function {
+                """
+                input[0] = '''${trace}'''
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result.size() == 6
+            assert function.result[1].process == 'THRESHOLD:ASSEMBLY_ANALYSIS:CHECKM2_PREDICT'
+            assert function.result[1].workdir == '/w/bb/2'
+        }
+    }
+
+    test("parseTrace: an empty or header-only trace has no rows") {
+
+        function "parseTrace"
+
+        when {
+            function {
+                """
+                input[0] = 'task_id\\tprocess\\n'
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == []
+        }
+    }
+
+    test("failedTasks lists only tasks whose last attempt failed") {
+
+        function "failedTasks"
+
+        when {
+            function {
+                """
+                input[0] = [
+                    [task_id: '2', process: 'A:CHECKM2_PREDICT', tag: 'S2', name: 'A:CHECKM2_PREDICT (S2)', status: 'FAILED', exit: '1', attempt: '1', workdir: '/w/2'],
+                    [task_id: '3', process: 'A:CHECKM2_PREDICT', tag: 'S2', name: 'A:CHECKM2_PREDICT (S2)', status: 'FAILED', exit: '1', attempt: '2', workdir: '/w/3'],
+                    [task_id: '4', process: 'A:SYLPH_PROFILE', tag: 'S3', name: 'A:SYLPH_PROFILE (S3)', status: 'FAILED', exit: '137', attempt: '1', workdir: '/w/4'],
+                    [task_id: '5', process: 'A:SYLPH_PROFILE', tag: 'S3', name: 'A:SYLPH_PROFILE (S3)', status: 'COMPLETED', exit: '0', attempt: '2', workdir: '/w/5'],
+                    [task_id: '6', process: 'A:FASTP', tag: 'S4', name: 'A:FASTP (S4)', status: 'CACHED', exit: '0', attempt: '1', workdir: '/w/6'],
+                ]
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            // S2's CheckM2 gave up after two attempts (the later one is reported);
+            // S3's sylph failed then succeeded on retry, so it is not listed
+            assert function.result == [[process: 'CHECKM2_PREDICT', tag: 'S2', exit: '1', attempts: '2', workdir: '/w/3']]
+        }
+    }
+
+    test("failedTasksTsv: header plus one line per task; header only when none") {
+
+        function "failedTasksTsv"
+
+        when {
+            function {
+                """
+                input[0] = [[process: 'CHECKM2_PREDICT', tag: 'S2', exit: '1', attempts: '2', workdir: '/w/3']]
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == "process\ttag\texit\tattempts\tworkdir\nCHECKM2_PREDICT\tS2\t1\t2\t/w/3\n"
+        }
+    }
+}

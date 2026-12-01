@@ -14,6 +14,9 @@ include { samplesheetToList         } from 'plugin/nf-schema'
 include { parseProjectDbs           } from '../project_dbs'
 include { projectDbProblems         } from '../project_dbs'
 include { projectRefProblems        } from '../project_refs'
+include { failedTasks               } from '../failed_tasks'
+include { failedTasksTsv            } from '../failed_tasks'
+include { parseTrace                } from '../failed_tasks'
 include { paramsHelp                } from 'plugin/nf-schema'
 include { completionEmail           } from '../../nf-core/utils_nfcore_pipeline'
 include { completionSummary         } from '../../nf-core/utils_nfcore_pipeline'
@@ -211,6 +214,7 @@ workflow PIPELINE_COMPLETION {
     outdir          //    path: Path to output directory where results will be published
     monochrome_logs // boolean: Disable ANSI colour codes in log output
     multiqc_report  //  string: Path to MultiQC report
+    trace_file      //    path: Nextflow's trace file for this run (the config's trace.file)
 
     main:
     summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
@@ -233,6 +237,20 @@ workflow PIPELINE_COMPLETION {
         }
 
         completionSummary(monochrome_logs)
+
+        // Tasks that gave up (errorStrategy 'ignore' keeps the run going, so
+        // the failure would otherwise be easy to miss): warn, and write the list
+        // beside the other summary tables.
+        def trace = file(trace_file)
+        if (trace.exists()) {
+            def failed = failedTasks(parseTrace(trace.text))
+            file("${outdir}/summary").mkdirs()
+            file("${outdir}/summary/failed_tasks.tsv").text = failedTasksTsv(failed)
+            if (failed) {
+                log.warn("${failed.size()} task(s) failed and were skipped, so those samples are missing results from those steps - see ${outdir}/summary/failed_tasks.tsv:\n" +
+                    failed.collect { task -> "  ${task.process} (${task.tag}), exit ${task.exit}" }.join('\n'))
+            }
+        }
 
     }
 

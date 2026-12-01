@@ -27,6 +27,9 @@ stay identifiable if you move them.
   (`multiqc_report.html`, `multiqc_data/`, `multiqc_plots/`).
 - `speccheck/` - speccheck's `report.csv`, `report.full.csv` and `report.html`:
   each assembled isolate against the QC criteria for its species.
+- `failed_tasks.tsv` - the tasks that failed and were skipped: process, tag
+  (the sample), exit status, attempts and work directory. Header only when
+  nothing failed. See [failures](usage.md#failures-dont-stop-the-run).
 - `stage_tables/` - the per-stage tables behind `sample_summary.csv`, one row
   per sample: `dehost_summary.tsv`, `species_check_summary.tsv`,
   `assembly_summary.tsv` (isolates) and `alignment_summary.tsv` (isolates with
