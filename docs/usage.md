@@ -402,24 +402,53 @@ The group directories are `by_project`, `by_tag`, `by_sample_type` and `by_platf
 
 `--multiqc_group_by` chooses the samplesheet fields to group by: a comma-separated list of `project_id`, `tags`, `sample_type` and `platform` (default `project_id`). Each of a sample's tags is its own group, so a sample can appear in several. Samples with no value for a field are in no group for it, so samplesheets without `project_id` or `tags` get no `groups/` directory. Set `--multiqc_group_by ''` (or `multiqc_group_by: ""` in a `-params-file`) to turn per-group reports off.
 
-### speccheck depth criteria
+### speccheck criteria
 
-The mean depth from the alignment QC reaches speccheck as a GHRU-style depth
-table (`Depth.Depth` and `Depth.Read_type` in `report.full.csv`;
-`long` for Nanopore, `short` for Illumina). speccheck's bundled criteria have
-no depth rows, so nothing gates on it by default. To gate, pass
-`--speccheck_criteria` with rows such as:
+speccheck judges each sample against a criteria file. The pipeline's default is
+`assets/speccheck_criteria.csv`: speccheck's bundled criteria (QualiBact
+species thresholds, BUSCO, and a generic baseline) with our own rows layered
+over them. Don't edit it by hand. Edit `assets/speccheck_criteria_overrides.csv`
+and regenerate:
+
+```bash
+pip install speccheck-qc==<version the pipeline runs>   # in a venv
+python3 scripts/build_speccheck_criteria.py             # rewrites assets/speccheck_criteria.csv
+python3 scripts/build_speccheck_criteria.py --check     # exit 1 if it is stale
+```
+
+The overrides file has the same columns as a criteria file. An override row
+replaces **every** bundled row with the same
+`species, assembly_type, software, field` (all of that metric's thresholds, so
+no stale `warn` row survives) and is then added. Operator `drop` removes the
+bundled rows and adds nothing, which switches that criterion off; a `drop` that
+matches nothing is an error. A row that matches nothing bundled is simply added.
+Rows with no `source` are labelled `threshold`, so a result can be told from
+the QualiBact rows. After bumping speccheck, re-run the script and review the
+diff: it shows what changed upstream.
+
+`--speccheck_criteria` replaces the default file entirely for a run.
+
+**sylph.** speccheck's own baseline fails any sample whose top sylph hit is
+under 99% of reads (`top_sequence_abundance_percent >= 99`). The pipeline runs
+sylph with `--estimate-unknown`, so that value is a share of **all** reads and a
+clean isolate with some unclassified reads (adapters, plasmids missing from the
+database) falls under it. The overrides therefore replace it with a warning at
+85% and a failure at 70%.
+
+**Depth.** The mean depth from the alignment QC reaches speccheck as a
+GHRU-style depth table (`Depth.Depth` and `Depth.Read_type` in
+`report.full.csv`; `long` for Nanopore, `short` for Illumina). No depth rows
+ship by default, so nothing gates on it. To gate, add rows to the overrides
+file, with independent thresholds per read type:
 
 ```csv
 species,assembly_type,software,field,operator,value,severity,source,special_field
-Escherichia coli,short,DepthParser.short,Depth,>=,30,fail,local,
-Escherichia coli,long,DepthParser.long,Depth,>=,20,fail,local,
+Escherichia coli,short,DepthParser.short,Depth,>=,30,fail,threshold,
+Escherichia coli,long,DepthParser.long,Depth,>=,20,fail,threshold,
 ```
 
-A custom criteria file _replaces_ the bundled one (QualiBact, BUSCO, ...), so
-start from a copy of speccheck's `criteria.csv` and add these rows. The depth is
-measured against the sample's reference genome, so it reflects the reference
-choice (a species representative unless the samplesheet names one).
+The depth is measured against the sample's reference genome, so it reflects the
+reference choice (a species representative unless the samplesheet names one).
 
 ### Cleaning up the work directory
 

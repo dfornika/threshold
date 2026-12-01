@@ -400,7 +400,7 @@
                     "format": "file-path",
                     "exists": true,
                     "mimetype": "text/csv",
-                    "description": "Optional custom speccheck criteria CSV. By default speccheck uses its bundled criteria (QualiBact species thresholds plus generic rules).",
+                    "description": "Optional speccheck criteria CSV, used in place of the pipeline's default (assets/speccheck_criteria.csv: speccheck's bundled QualiBact and generic criteria with assets/speccheck_criteria_overrides.csv applied). It replaces the default entirely.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "default_genome_size": {
