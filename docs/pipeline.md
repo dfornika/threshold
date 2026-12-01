@@ -36,7 +36,11 @@ caveats.
 5. **Draft genome assembly** — for `isolate` samples only, routed by platform:
    [`Shovill`](https://github.com/tseemann/shovill) (Illumina, paired-end) /
    [`Dragonflye`](https://github.com/rpetit3/dragonflye) (Nanopore). On by
-   default; toggle with `--skip_assembly`.
+   default; toggle with `--skip_assembly`. An assembler can finish and still
+   leave nothing (a negative control, too few reads). An empty assembly, or one
+   with no sequence, is set aside with a warning and gets a row of zero contigs
+   and length in `assembly_summary.tsv`; it isn't passed on to assembly QC or
+   speccheck.
 6. **Assembly QC** — [`QUAST`](https://github.com/ablab/quast) for contiguity
    (reference-based metrics when the sample has a reference), plus
    [`CheckM2`](https://github.com/chklovski/CheckM2) for completeness /

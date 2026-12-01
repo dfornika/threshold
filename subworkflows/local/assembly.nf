@@ -25,6 +25,8 @@ include { BUSCO_BUSCO       } from '../../modules/nf-core/busco/busco/main'
 include { loadBuscoLineageTable } from './busco_lineage'
 include { resolveBuscoLineage } from './busco_lineage'
 include { ASSEMBLY_SUMMARY  } from '../../modules/local/assembly_summary/main'
+include { isEmptyFasta      } from './assembly_checks'
+include { noAssemblyRow     } from './assembly_checks'
 
 workflow ASSEMBLY_ANALYSIS {
 
@@ -123,7 +125,16 @@ workflow ASSEMBLY_ANALYSIS {
             tuple(meta + [assembler: 'dragonflye'], final_fa)
         }
 
-        def ch_assembly = ch_shovill.mix(ch_dragonflye)   // tuple(meta, assembly fasta)
+        // An assembler can finish and still leave nothing (a negative control,
+        // too few reads): set those aside, with a warning and a "no assembly"
+        // row in the assembly table, since CheckM2 and others crash on them.
+        def ch_checked = ch_shovill.mix(ch_dragonflye).branch { _meta, fa ->   // tuple(meta, assembly fasta)
+            empty:  isEmptyFasta(fa)
+            usable: true
+        }
+        ch_checked.empty.subscribe { meta, _fa -> log.warn("${meta.id}: the assembly is empty, so it is not analysed further (a negative control, or too few reads)") }
+        def ch_no_assembly = ch_checked.empty.collectFile { meta, _fa -> ["${meta.id}.no_assembly.tsv", noAssemblyRow(meta)] }
+        def ch_assembly = ch_checked.usable
 
         //
         // MODULE: QUAST - contiguity + (when a reference is available)
@@ -246,6 +257,7 @@ workflow ASSEMBLY_ANALYSIS {
         // gets a usable value.
         ch_assembly_summary = assembly_summary_out.summary
             .map { _meta, file -> file }
+            .mix(ch_no_assembly)
             .collectFile(
                 name: 'assembly_summary.tsv',
                 storeDir: "${outdir}/summary/stage_tables",

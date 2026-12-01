@@ -1,0 +1,97 @@
+nextflow_function {
+
+    name "Assembly checks"
+    script "../subworkflows/local/assembly_checks.nf"
+    tag "functions"
+
+    test("isEmptyFasta: a zero-byte file is empty") {
+
+        function "isEmptyFasta"
+
+        when {
+            function {
+                """
+                input[0] = file('${projectDir}/tests/data/assemblies/empty.fa')
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("isEmptyFasta: headers or blank lines only is empty") {
+
+        function "isEmptyFasta"
+
+        when {
+            function {
+                """
+                input[0] = file('${projectDir}/tests/data/assemblies/header_only.fa')
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("isEmptyFasta: blank lines only is empty") {
+
+        function "isEmptyFasta"
+
+        when {
+            function {
+                """
+                input[0] = file('${projectDir}/tests/data/assemblies/blank.fa')
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("isEmptyFasta: a contig with sequence is not empty") {
+
+        function "isEmptyFasta"
+
+        when {
+            function {
+                """
+                input[0] = file('${projectDir}/tests/data/assemblies/ok.fa')
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("noAssemblyRow has the assembly table's 16 columns") {
+
+        function "noAssemblyRow"
+
+        when {
+            function {
+                """
+                input[0] = [id: 'NEG1', platform: 'nanopore', assembler: 'dragonflye']
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == "NEG1\tnanopore\tdragonflye\t0\t0\t0\t0\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n"
+            assert function.result.trim().split('\t').size() == 16
+        }
+    }
+}

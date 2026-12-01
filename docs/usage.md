@@ -432,6 +432,11 @@ in case it was transient. The all-samples steps (`MULTIQC`, `SPECCHECK_SUMMARY`,
 `SAMPLE_SUMMARY`) are strict: if one fails, the run stops after the tasks in
 flight, because the deliverables would be incomplete.
 
+An assembler that finishes with an **empty** assembly (a negative control, or
+too few reads) isn't a failure: the sample is set aside with a warning before
+assembly QC, and its row in `assembly_summary.tsv` shows zero contigs and zero
+length (everything else `NA`).
+
 A skipped task isn't silent. When the run ends the pipeline logs a warning
 naming each one and writes `summary/failed_tasks.tsv` (process, tag, exit
 status, attempts, work directory; header only if nothing failed). The run still
