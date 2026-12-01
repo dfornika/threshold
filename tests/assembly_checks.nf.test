@@ -22,7 +22,7 @@ nextflow_function {
         }
     }
 
-    test("isEmptyFasta: headers or blank lines only is empty") {
+    test("isEmptyFasta: headers only is empty") {
 
         function "isEmptyFasta"
 
@@ -40,14 +40,14 @@ nextflow_function {
         }
     }
 
-    test("isEmptyFasta: blank lines only is empty") {
+    test("isEmptyFasta: headers with a blank line between them is empty") {
 
         function "isEmptyFasta"
 
         when {
             function {
                 """
-                input[0] = file('${projectDir}/tests/data/assemblies/blank.fa')
+                input[0] = file('${projectDir}/tests/data/assemblies/headers_and_blank.fa')
                 """
             }
         }
