@@ -11,11 +11,11 @@
 // Illumina, `long` for Nanopore). Metrics from a tool that didn't run are
 // simply not checked (e.g. CheckM2 completeness/contamination without
 // --checkm2_db). The mean depth from the alignment QC goes in as a GHRU-style
-// depth table; speccheck's default criteria have no depth rows, so it is only
-// reported unless a --speccheck_criteria file adds `DepthParser.short` /
-// `DepthParser.long` rows. speccheck's default criteria include BUSCO thresholds for
-// every species (Complete and Missing), so with --busco_db they count towards
-// the verdict.
+// depth table; the default criteria have no depth rows, so it is only reported
+// until the overrides file (or a --speccheck_criteria file) adds
+// `DepthParser.short` / `DepthParser.long` rows. The criteria include BUSCO
+// thresholds for every species (Complete and Missing), so with --busco_db they
+// count towards the verdict.
 //
 // Which samples: those with a QUAST report, i.e. isolates with an assembly -
 // the thresholds are assembly thresholds, and an isolate whose assembly
@@ -86,7 +86,10 @@ workflow SPECCHECK {
             tuple(meta, [quast, sylph, fastp, checkm2, busco, depth].findAll { f -> f }, organism.name)
         }
 
-        def ch_criteria = params.speccheck_criteria ? channel.value(file(params.speccheck_criteria, checkIfExists: true)) : channel.value([])
+        // Our default criteria (assets/speccheck_criteria.csv: speccheck's bundled
+        // criteria with assets/speccheck_criteria_overrides.csv layered over
+        // them), or the --speccheck_criteria file in their place.
+        def ch_criteria = channel.value(file(params.speccheck_criteria ?: "${projectDir}/assets/speccheck_criteria.csv", checkIfExists: true))
 
         def speccheck_collect_out = SPECCHECK_COLLECT(ch_collect_in, ch_criteria)
         ch_results = speccheck_collect_out.result
