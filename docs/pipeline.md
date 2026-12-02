@@ -22,7 +22,9 @@ caveats.
    `--project_expected_taxids` (NCBI taxids, matched at any rank - e.g. a
    family) and reported as `match` / `mismatch` / `no_hit` / `not_checked`
    (kraken2 also `low_classified`), along with the fraction of reads each
-   classified, to catch sample swaps, contamination and mislabelling. Skipped
+   classified, to catch sample swaps, contamination and mislabelling. Taxa
+   that classifiers can't tell apart (E. coli and Shigella) are pooled as one
+   species, see [species groups](usage.md#species-groups). Skipped
    for `amplicon_16s` samples; toggle with `--skip_species_id`.
 4. **Reference genome** — for isolates: the samplesheet's `reference` (a local
    FASTA, or an NCBI assembly accession fetched with the

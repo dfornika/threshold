@@ -1,0 +1,60 @@
+nextflow_function {
+
+    name "Species-check table"
+    script "../subworkflows/local/species_check_table.nf"
+    tag "functions"
+
+    test("checkedOrganism: the group's canonical species when there is one") {
+
+        function "checkedOrganism"
+
+        when {
+            function {
+                """
+                input[0] = ['S1', 'nanopore', 'match', '562', 'GCF_1', '623', 'Shigella flexneri'] + (7..22).collect { 'NA' } + ['escherichia_shigella', 'Escherichia coli', '2']
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == 'Escherichia coli'
+        }
+    }
+
+    test("checkedOrganism: the hit's own species outside a group, or with an older table") {
+
+        function "checkedOrganism"
+
+        when {
+            function {
+                """
+                input[0] = ['S1', 'nanopore', 'match', '562', 'GCF_1', '562', 'Escherichia coli'] + (7..22).collect { 'NA' }
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == 'Escherichia coli'
+        }
+    }
+
+    test("checkedOrganism: null when there is no species at all") {
+
+        function "checkedOrganism"
+
+        when {
+            function {
+                """
+                input[0] = ['S1', 'nanopore', 'no_hit'] + (3..22).collect { 'NA' } + ['NA', 'NA', '0']
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == null
+        }
+    }
+}

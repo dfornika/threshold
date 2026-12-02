@@ -1,0 +1,4 @@
+accession,organism,taxid,species_taxid,species_name,lineage_taxids
+GCF_000005845.2,Escherichia coli str. K-12 substr. MG1655,511145,562,Escherichia coli,511145;562;561;543;91347
+GCF_000006925.2,Shigella flexneri 2a str. 301,198214,623,Shigella flexneri,198214;623;620;543;91347
+GCF_000006945.2,Salmonella enterica subsp. enterica serovar Typhimurium str. LT2,99287,28901,Salmonella enterica,99287;28901;590;543;91347

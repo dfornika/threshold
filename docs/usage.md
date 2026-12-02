@@ -161,6 +161,54 @@ Only samples with something to check against are counted (their own `expected_ta
 
 **Resources:** each kraken2 task loads its whole database into memory (the module's default request is 72 GB). Many samples at once on one node may need `--memory-mapping` (`ext.args` for `KRAKEN2_KRAKEN2` in a custom config), which lets them share the operating system's cache, or a lower concurrency (`maxForks`).
 
+## Species groups
+
+Some taxa are one species as far as the genomes go, so sylph splits the reads
+between them: a clean E. coli isolate can come out as 50.8% _Shigella flexneri_
+and 49.2% _Escherichia coli_. That is not a mixed sample, but taken literally
+it gives a `mismatch` against an expected E. coli, a species check that depends
+on which genome edges ahead, two genomes for speccheck (whose Sylph criteria
+want exactly one), and thresholds for whichever species happens to win.
+
+`assets/species_groups.csv` lists taxa to treat as one species (replace it with
+`--species_groups`):
+
+```csv
+group,taxid,species_name
+escherichia_shigella,562,Escherichia coli
+escherichia_shigella,620,
+escherichia_shigella,621,
+```
+
+`group` names the group, `taxid` is an NCBI taxid (a hit belongs to the group
+if the taxid is its own, its species' or any ancestor's), and `species_name`,
+given on one row per group, is the canonical species. In a sample:
+
+- hits in the same group are **pooled**: abundances are summed and the pool
+  competes with other hits as one species, so a 50.8 / 49.2 split is one 100%
+  pool, while a 5% _Salmonella_ in the same sample stays a separate hit;
+- a pool **matches** an expected taxid if any of its hits does, or if the taxid
+  is a member of the group (expected _E. coli_, found _Shigella_: `match`).
+  kraken2's expected taxa are widened the same way. Expected taxa above the
+  group (a family, say) match as before;
+- the species check still reports the pool's best hit (`species_name`,
+  `accession`), plus `species_group`, `group_species_name` (the canonical
+  species) and `group_n_hits`, and `species_check_group` in
+  `sample_summary.csv`;
+- speccheck gets the sylph profile with each pool as **one** genome named as the
+  canonical species (`<id>.sylph_pooled.tsv` in `by_sample/<id>/species_id/`),
+  and picks its thresholds, and BUSCO its lineage, by the canonical species.
+  The reference genome is still the pool's best hit.
+
+Only list taxa you are happy to treat as interchangeable: a group also means a
+swap between its members is not caught. That is why the default list is only
+E. coli and Shigella. It's tempting to add e.g. _Bacillus anthracis_ to the _B.
+cereus_ group, but then a swap between them would pass. Pooling something like
+the _Mycobacterium tuberculosis_ complex (taxid 77643, canonical _M.
+tuberculosis_ 1773) is a more reasonable second candidate. Add a group by
+adding rows, and give the group's members the taxids of the species, or of the
+genus or complex they sit in. A file with only the header turns pooling off.
+
 ## BUSCO lineages
 
 BUSCO is opt-in: it runs on each assembly only when `--busco_db` points at a
