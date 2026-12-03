@@ -39,21 +39,21 @@ stay identifiable if you move them.
 
 Only the stages that ran for the sample are present.
 
-| Directory             | Contents                                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `reads_qc/fastqc/`    | FastQC reports, `_raw` (before trimming) and `_final` (after dehosting)                                               |
-| `reads_qc/fastp/`     | fastp reports (Illumina), trimming and final pass                                                                     |
-| `reads_qc/fastplong/` | fastplong reports (Nanopore)                                                                                          |
-| `dehost/`             | `<id>.dehost.stats.tsv`; the reads themselves only on request (`--publish_dehosted_reads`, or the samplesheet column) |
-| `species_id/`         | `<id>.species_check.tsv`, the verdict against the samplesheet; `<id>.sylph_pooled.tsv`, the profile speccheck reads   |
-| `species_id/sylph/`   | the sylph profile                                                                                                     |
-| `species_id/kraken2/` | kraken2 reports, one per database, when `--kraken2_db` is set                                                         |
-| `assembly/`           | `<id>.contigs.fa` (and `<id>.contigs.reoriented.fa` for Nanopore when dnaapler succeeded), `<id>.genome_size.txt`     |
-| `assembly/quast/`     | the full QUAST report                                                                                                 |
-| `assembly/checkm2/`   | CheckM2 output, with `--checkm2_db`                                                                                   |
-| `assembly/busco/`     | BUSCO short summaries, with `--busco_db`                                                                              |
-| `alignment/`          | riker metrics (coverage, alignment, GC bias, insert size for paired Illumina) for isolates with a reference           |
-| `speccheck/`          | `<id>.speccheck.csv`, the sample's speccheck result                                                                   |
+| Directory             | Contents                                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reads_qc/fastqc/`    | FastQC reports, `_raw` (before trimming) and `_final` (after dehosting)                                                                                        |
+| `reads_qc/fastp/`     | fastp reports (Illumina), trimming and final pass                                                                                                              |
+| `reads_qc/fastplong/` | fastplong reports (Nanopore)                                                                                                                                   |
+| `dehost/`             | `<id>.dehost.stats.tsv`; the reads themselves only on request (`--publish_dehosted_reads`, or the samplesheet column)                                          |
+| `species_id/`         | `<id>.species_check.tsv`, the verdict against the samplesheet (header + one row: read it by column name); `<id>.sylph_pooled.tsv`, the profile speccheck reads |
+| `species_id/sylph/`   | the sylph profile                                                                                                                                              |
+| `species_id/kraken2/` | kraken2 reports, one per database, when `--kraken2_db` is set                                                                                                  |
+| `assembly/`           | `<id>.contigs.fa` (and `<id>.contigs.reoriented.fa` for Nanopore when dnaapler succeeded), `<id>.genome_size.txt`                                              |
+| `assembly/quast/`     | the full QUAST report                                                                                                                                          |
+| `assembly/checkm2/`   | CheckM2 output, with `--checkm2_db`                                                                                                                            |
+| `assembly/busco/`     | BUSCO short summaries, with `--busco_db`                                                                                                                       |
+| `alignment/`          | riker metrics (coverage, alignment, GC bias, insert size for paired Illumina) for isolates with a reference                                                    |
+| `speccheck/`          | `<id>.speccheck.csv`, the sample's speccheck result                                                                                                            |
 
 ## `by_<field>/<value>/`
 

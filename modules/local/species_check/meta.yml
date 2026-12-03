@@ -32,7 +32,7 @@ output:
           description: Groovy Map containing sample information
       - "*.species_check.tsv":
           type: file
-          description: One line - sample, platform, verdict, expected_taxid, accession, species_taxid, species_name, adjusted_ani, taxonomic_abundance, n_hits
+          description: A header line and one row (OUTPUT_FIELDS in bin/check_species.py - sample, platform, verdict, expected_taxid, accession, species_taxid, species_name, ...). Read it by column name; the order of the columns and any new ones don't matter
           pattern: "*.species_check.tsv"
 
 authors:

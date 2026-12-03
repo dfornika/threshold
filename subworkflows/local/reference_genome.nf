@@ -29,6 +29,7 @@ include { samplesheetToList      } from 'plugin/nf-schema'
 include { parseProjectRefs       } from './project_refs'
 include { pickReference          } from './project_refs'
 include { isAssemblyAccession    } from './project_refs'
+include { parseSpeciesCheck ; speciesCheckConsistent ; speciesCheckValue } from './species_check_table'
 
 // True when a stage that needs a reference is on.
 def referenceNeeded() {
@@ -56,12 +57,13 @@ workflow REFERENCE_GENOME {
     // meta.id, never on the whole meta map: meta maps captured at different
     // points need not be identical.
     def ch_observed = ch_species_check.map { meta, file ->
-        def cols = file.text.trim().split('\t')
-        def consistent = cols[2] in ['match', 'not_checked']
-        if (meta.sample_type == 'isolate' && referenceNeeded() && consistent && cols[4] != 'NA' && !isAssemblyAccession(cols[4])) {
-            log.warn("${meta.id}: species-ID top hit '${cols[4]}' isn't an NCBI assembly accession, so no reference will be fetched for it")
+        def row = parseSpeciesCheck(file.text)
+        def consistent = speciesCheckConsistent(row)
+        def accession = speciesCheckValue(row, 'accession')
+        if (meta.sample_type == 'isolate' && referenceNeeded() && consistent && accession && !isAssemblyAccession(accession)) {
+            log.warn("${meta.id}: species-ID top hit '${accession}' isn't an NCBI assembly accession, so no reference will be fetched for it")
         }
-        tuple(meta.id, (consistent && isAssemblyAccession(cols[4])) ? cols[4] : null)
+        tuple(meta.id, (consistent && accession && isAssemblyAccession(accession)) ? accession : null)
     }
 
     def ch_source = ch_isolates

@@ -41,7 +41,7 @@ include { SPECCHECK_CRITERIA } from '../../modules/local/speccheck_criteria/main
 include { SPECCHECK_COLLECT } from '../../modules/local/speccheck_collect/main'
 include { SPECCHECK_SUMMARY } from '../../modules/local/speccheck_summary/main'
 include { samplesheetToList } from 'plugin/nf-schema'
-include { checkedOrganism } from './species_check_table'
+include { checkedOrganism ; parseSpeciesCheck ; speciesCheckConsistent } from './species_check_table'
 include { parseProjectCriteria } from './project_criteria'
 include { hasProjectCriteria } from './project_criteria'
 
@@ -65,10 +65,10 @@ workflow SPECCHECK {
         // [id, [name: species name or null, verdict: species-check verdict]] -
         // one value per joined channel, so remainder joins pad predictably.
         def ch_organism = ch_species_check.map { meta, tsv ->
-            def cols = tsv.text.trim().split('\t')
-            def organism = checkedOrganism(cols)
-            def usable = cols[2] in ['match', 'not_checked'] && organism
-            tuple(meta.id, [name: usable ? organism : null, verdict: cols[2]])
+            def row = parseSpeciesCheck(tsv.text)
+            def organism = checkedOrganism(row)
+            def usable = speciesCheckConsistent(row) && organism
+            tuple(meta.id, [name: usable ? organism : null, verdict: row.verdict])
         }
 
         // Anchor on the QUAST report (one per assembled isolate) and join
