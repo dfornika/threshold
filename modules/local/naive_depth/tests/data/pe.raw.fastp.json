@@ -1,0 +1,1 @@
+{"summary":{"fastp_version":"1.0.0","before_filtering":{"total_reads":2000000,"total_bases":300000000},"after_filtering":{"total_reads":1900000,"total_bases":285000000}},"duplication":{"rate":0.0213}}

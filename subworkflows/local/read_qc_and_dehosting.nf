@@ -140,4 +140,6 @@ workflow READ_QC_AND_DEHOSTING {
     sample_manifest = ch_sample_manifest // path - sample, platform, sample_type, expected_taxid, project_id, tags - anchor row list for SAMPLE_SUMMARY
     dehost_summary  = ch_dehost_summary  // path (or []) - for SAMPLE_SUMMARY
     fastp_json      = fastp_final_qc_out.json // tuple(meta, json) - fastp report on the final (trimmed + dehosted) Illumina reads
+    raw_qc_json     = fastp_trim_out.json.mix(fastplong_trim_out.json)             // tuple(meta, json) - fastp / fastplong of the first pass: the bases as sequenced
+    final_qc_json   = fastp_final_qc_out.json.mix(fastplong_final_qc_out.json)     // tuple(meta, json) - fastp / fastplong of the final reads, both platforms
 }

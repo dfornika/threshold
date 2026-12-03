@@ -26,6 +26,13 @@ caveats.
    that classifiers can't tell apart (E. coli and Shigella) are pooled as one
    species, see [species groups](usage.md#species-groups). Skipped
    for `amplicon_16s` samples; toggle with `--skip_species_id`.
+   **Naïve depth** is also reported for every sample: sequenced bases divided by
+   the target size, as sequenced (`naive_raw_depth`) and after trimming and
+   dehosting (`naive_clean_depth`), with fastp's duplication rate for Illumina.
+   The target size is the samplesheet's `genome_size`, else the reference genome's
+   length, else a coarse per-species size; with none of these the depths are `NA`
+   (no size is guessed). It is a simple number to quote, not a substitute for the
+   aligned depth in alignment QC below.
 4. **Reference genome** — for isolates: the samplesheet's `reference` (a local
    FASTA, or an NCBI assembly accession fetched with the
    [NCBI Datasets CLI](https://www.ncbi.nlm.nih.gov/datasets/)), else its

@@ -59,6 +59,13 @@ HEADER = [
     "assembly_busco_duplicated",
     "assembly_busco_missing",
     "assembly_busco_lineage",
+    "raw_bases",
+    "clean_bases",
+    "naive_raw_depth",
+    "naive_clean_depth",
+    "naive_target_size",
+    "naive_target_size_source",
+    "duplication_rate",
     "alignment_mean_depth",
     "alignment_median_depth",
     "alignment_frac_ref_1x",
@@ -130,6 +137,7 @@ def main():
     ap.add_argument("--species-check")
     ap.add_argument("--assembly")
     ap.add_argument("--alignment")
+    ap.add_argument("--depth", help="naive depth table (one row per sample)")
     ap.add_argument("--speccheck", help="speccheck report.csv (comma-separated, keyed by sample_id)")
     args = ap.parse_args()
 
@@ -138,6 +146,7 @@ def main():
     species_check = index_by_sample(load_rows(args.species_check))
     assembly = index_by_sample(load_rows(args.assembly))
     alignment = index_by_sample(load_rows(args.alignment))
+    depth = index_by_sample(load_rows(args.depth))
     speccheck = load_speccheck(args.speccheck)
 
     writer = csv.DictWriter(sys.stdout, fieldnames=HEADER)
@@ -149,6 +158,7 @@ def main():
         sc = species_check.get(sample, {})
         asm = assembly.get(sample, {})
         aln = alignment.get(sample, {})
+        dep = depth.get(sample, {})
         sc_qc = speccheck.get(sample, {})
 
         writer.writerow(
@@ -193,6 +203,13 @@ def main():
                 "assembly_busco_duplicated": asm.get("busco_duplicated", NA),
                 "assembly_busco_missing": asm.get("busco_missing", NA),
                 "assembly_busco_lineage": asm.get("busco_lineage", NA),
+                "raw_bases": dep.get("raw_bases", NA),
+                "clean_bases": dep.get("clean_bases", NA),
+                "naive_raw_depth": dep.get("raw_depth", NA),
+                "naive_clean_depth": dep.get("clean_depth", NA),
+                "naive_target_size": dep.get("target_size", NA),
+                "naive_target_size_source": dep.get("target_size_source", NA),
+                "duplication_rate": dep.get("duplication_rate", NA),
                 "alignment_mean_depth": aln.get("mean_depth", NA),
                 "alignment_median_depth": aln.get("median_depth", NA),
                 "alignment_frac_ref_1x": aln.get("frac_ref_1x", NA),

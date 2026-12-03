@@ -12,6 +12,7 @@ process SAMPLE_SUMMARY {
     path species_check, stageAs: 'species_check_summary.tsv?'
     path assembly, stageAs: 'assembly_summary.tsv?'
     path alignment, stageAs: 'alignment_summary.tsv?'
+    path depth, stageAs: 'depth_summary.tsv?'
     path speccheck, stageAs: 'speccheck_report.csv?'
 
     output:
@@ -25,6 +26,7 @@ process SAMPLE_SUMMARY {
     def species_check_arg = species_check ? "--species-check ${species_check}" : ''
     def assembly_arg      = assembly      ? "--assembly ${assembly}"           : ''
     def alignment_arg     = alignment     ? "--alignment ${alignment}"         : ''
+    def depth_arg         = depth         ? "--depth ${depth}"                 : ''
     def speccheck_arg     = speccheck     ? "--speccheck ${speccheck}"         : ''
     """
     build_sample_summary.py \\
@@ -33,6 +35,7 @@ process SAMPLE_SUMMARY {
         ${species_check_arg} \\
         ${assembly_arg} \\
         ${alignment_arg} \\
+        ${depth_arg} \\
         ${speccheck_arg} \\
         > sample_summary.csv
     """
