@@ -9,6 +9,7 @@ include { SPECIES_ID                    } from '../subworkflows/local/species_id
 include { REFERENCE_GENOME              } from '../subworkflows/local/reference_genome'
 include { ASSEMBLY_ANALYSIS             } from '../subworkflows/local/assembly'
 include { ALIGNMENT_QC                  } from '../subworkflows/local/alignment_qc'
+include { NAIVE_DEPTH_SUMMARY           } from '../subworkflows/local/naive_depth'
 include { SPECCHECK                     } from '../subworkflows/local/speccheck'
 include { SAMPLE_SUMMARY                } from '../modules/local/sample_summary/main'
 include { GROUP_REPORTS                 } from '../subworkflows/local/group_reports'
@@ -93,6 +94,19 @@ workflow THRESHOLD {
     )
 
     //
+    // SUBWORKFLOW: Naive depth - sequenced bases / target size, raw and clean,
+    // plus the duplication rate. Every sample; no alignment needed.
+    //
+    def naive_depth_out = NAIVE_DEPTH_SUMMARY(
+        ch_clean_reads,
+        read_qc_and_dehosting_out.raw_qc_json,
+        read_qc_and_dehosting_out.final_qc_json,
+        reference_genome_out.sample_reference,
+        species_id_out.species_check,
+        outdir
+    )
+
+    //
     // SUBWORKFLOW: Species-specific QC thresholds (incl. QualiBact) with
     // speccheck, for assembled isolates whose species is settled - checks the
     // QUAST / sylph / fastp / CheckM2 / BUSCO outputs above against criteria for the
@@ -119,6 +133,7 @@ workflow THRESHOLD {
         species_id_out.species_check_summary,
         assembly_analysis_out.assembly_summary,
         alignment_qc_out.alignment_summary,
+        naive_depth_out.depth_summary,
         speccheck_out.report
     )
 

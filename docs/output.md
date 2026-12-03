@@ -31,7 +31,7 @@ stay identifiable if you move them.
   (the sample), exit status, attempts and work directory. Header only when
   nothing failed. See [failures](usage.md#failures-dont-stop-the-run).
 - `stage_tables/` - the per-stage tables behind `sample_summary.csv`, one row
-  per sample: `dehost_summary.tsv`, `species_check_summary.tsv`,
+  per sample: `dehost_summary.tsv`, `depth_summary.tsv`, `species_check_summary.tsv`,
   `assembly_summary.tsv` (isolates) and `alignment_summary.tsv` (isolates with
   a reference). A table only exists if its stage produced rows.
 
@@ -45,6 +45,7 @@ Only the stages that ran for the sample are present.
 | `reads_qc/fastp/`     | fastp reports (Illumina), trimming and final pass                                                                                                              |
 | `reads_qc/fastplong/` | fastplong reports (Nanopore)                                                                                                                                   |
 | `dehost/`             | `<id>.dehost.stats.tsv`; the reads themselves only on request (`--publish_dehosted_reads`, or the samplesheet column)                                          |
+| `depth/`              | `<id>.naive_depth.tsv`: raw and clean bases, target size and where it came from, naive raw and clean depth, duplication rate                                   |
 | `species_id/`         | `<id>.species_check.tsv`, the verdict against the samplesheet (header + one row: read it by column name); `<id>.sylph_pooled.tsv`, the profile speccheck reads |
 | `species_id/sylph/`   | the sylph profile                                                                                                                                              |
 | `species_id/kraken2/` | kraken2 reports, one per database, when `--kraken2_db` is set                                                                                                  |

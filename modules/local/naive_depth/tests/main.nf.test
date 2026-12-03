@@ -1,0 +1,99 @@
+nextflow_process {
+
+    name "Test Process NAIVE_DEPTH"
+    script "../main.nf"
+    process "NAIVE_DEPTH"
+    tag "modules"
+    tag "modules_local"
+    tag "naive_depth"
+
+    // Fixtures: 300 Mb raw / 285 Mb clean Illumina bases (2.13% duplicates), and
+    // 500 Mb / 480 Mb of Nanopore. The result is a header + one row, read by name.
+
+    test("target size from the samplesheet: raw and clean depth, and the duplication rate") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'P1', platform:'illumina', genome_size:'5000000' ],
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/pe.raw.fastp.json", checkIfExists: true),
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/pe.final.fastp.json", checkIfExists: true),
+                    [],
+                    'NA'
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def lines = file(process.out.depth.get(0).get(1).toString()).readLines()
+            def row = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
+            assert row.raw_bases == '300000000'
+            assert row.clean_bases == '285000000'
+            assert row.target_size == '5000000'
+            assert row.target_size_source == 'sample'
+            assert row.raw_depth == '60'
+            assert row.clean_depth == '57'
+            assert row.duplication_rate == '2.13'
+        }
+    }
+
+    test("no samplesheet size: the reference's length, ahead of the species table") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'O1', platform:'nanopore' ],
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/ont.raw.fastplong.json", checkIfExists: true),
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/ont.final.fastplong.json", checkIfExists: true),
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/ref.fa", checkIfExists: true),
+                    '562'
+                ]
+                input[1] = file("\${projectDir}/modules/local/naive_depth/tests/data/sizes.tsv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def lines = file(process.out.depth.get(0).get(1).toString()).readLines()
+            def row = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
+            assert row.target_size == '20'                 // the 20 bp reference, not the table's 5 Mb
+            assert row.target_size_source == 'reference'
+            assert row.duplication_rate == 'NA'            // fastplong has none
+        }
+    }
+
+    test("no way to size the target: bases are reported, depth is NA (no guessed size)") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'M1', platform:'illumina' ],
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/pe.raw.fastp.json", checkIfExists: true),
+                    file("\${projectDir}/modules/local/naive_depth/tests/data/pe.final.fastp.json", checkIfExists: true),
+                    [],
+                    'NA'
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def lines = file(process.out.depth.get(0).get(1).toString()).readLines()
+            def row = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
+            assert row.raw_bases == '300000000'
+            assert row.target_size == 'NA'
+            assert row.target_size_source == 'NA'
+            assert row.raw_depth == 'NA'
+            assert row.clean_depth == 'NA'
+        }
+    }
+}
