@@ -1,16 +1,45 @@
 //
-// Reading SPECIES_CHECK's one-line table (column order: see bin/check_species.py
-// and the seed header in species_id.nf).
+// Reading SPECIES_CHECK's table: a header line and one row (columns:
+// OUTPUT_FIELDS in bin/check_species.py). Everything reads it BY COLUMN NAME, so
+// the order of the columns never matters, a new column breaks nobody, and a
+// column a consumer doesn't know is ignored.
 //
 // Functions only (no workflow), so they can be tested on their own.
 //
 
+// The table as a map of column name -> value. A row shorter than the header
+// leaves its last columns out (absent, not an error); extra columns are kept.
+def parseSpeciesCheck(String text) {
+    def lines = text.readLines().findAll { line -> line.trim() }
+    def row = [:]
+    if (lines.size() >= 2) {
+        def names = lines[0].split('\t', -1)
+        def values = lines[1].split('\t', -1)
+        names.eachWithIndex { name, i ->
+            if (i < values.size()) {
+                row[name.trim()] = values[i]
+            }
+        }
+    }
+    return row
+}
+
+// One value of the table: null when the column is absent or holds NA/empty.
+def speciesCheckValue(Map row, String column) {
+    def value = row[column]
+    return (value && value != 'NA') ? value : null
+}
+
+// Is the sample consistent with what it should be (a match, or nothing to check
+// it against)? Consumers only carry on with such samples.
+def speciesCheckConsistent(Map row) {
+    return row.verdict in ['match', 'not_checked']
+}
+
 // The species name to pick thresholds and BUSCO lineages by: the group's
 // canonical species when the top result is in a species group (a Shigella
 // flexneri / E. coli pool is judged as E. coli), else the top hit's own species
-// name. null when there isn't one. `cols` is the line split on tabs.
-def checkedOrganism(cols) {
-    def group_species = cols.size() > 24 ? cols[24] : 'NA'
-    def name = (group_species && group_species != 'NA') ? group_species : cols[6]
-    return (name && name != 'NA') ? name : null
+// name. null when there isn't one.
+def checkedOrganism(Map row) {
+    return speciesCheckValue(row, 'group_species_name') ?: speciesCheckValue(row, 'species_name')
 }

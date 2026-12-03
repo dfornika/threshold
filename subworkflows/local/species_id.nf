@@ -119,7 +119,7 @@ workflow SPECIES_ID {
         ch_species_check = species_check_out.result
         ch_sylph_pooled = species_check_out.pooled_profile
 
-        // .ifEmpty([]): collectFile emits nothing at all (not even the seed
+        // .ifEmpty([]): collectFile emits nothing at all (not even the
         // header) if its input is empty - e.g. every sample is amplicon_16s -
         // so SAMPLE_SUMMARY still gets a usable value.
         ch_species_check_summary = species_check_out.result
@@ -128,7 +128,8 @@ workflow SPECIES_ID {
                 name: 'species_check_summary.tsv',
                 storeDir: "${outdir}/summary/stage_tables",
                 sort: { file -> file.name },   // by file name (= sample), not full work-dir path, so row order is stable across runs
-                seed: "sample\tplatform\tverdict\texpected_taxid\taccession\tspecies_taxid\tspecies_name\tadjusted_ani\ttaxonomic_abundance\tn_hits\texpected_source\tmatched_taxid\tsequence_abundance\tsylph_dbs\tsylph_classified_pct\tkraken2_verdict\tkraken2_matched_taxid\tkraken2_expected_pct\tkraken2_classified_pct\tkraken2_top_taxon\tkraken2_top_pct\tkraken2_dbs\tkraken2_best_db\tspecies_group\tgroup_species_name\tgroup_n_hits\n"
+                keepHeader: true,   // each file has the header; keep it once
+                skip: 1
             )
             .ifEmpty([])
     }

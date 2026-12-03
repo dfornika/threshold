@@ -11,7 +11,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = ['S1', 'nanopore', 'match', '562', 'GCF_1', '623', 'Shigella flexneri'] + (7..22).collect { 'NA' } + ['escherichia_shigella', 'Escherichia coli', '2']
+                input[0] = [verdict: 'match', species_name: 'Shigella flexneri', species_group: 'escherichia_shigella', group_species_name: 'Escherichia coli', group_n_hits: '2']
                 """
             }
         }
@@ -29,7 +29,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = ['S1', 'nanopore', 'match', '562', 'GCF_1', '562', 'Escherichia coli'] + (7..22).collect { 'NA' }
+                input[0] = [verdict: 'match', species_name: 'Escherichia coli']
                 """
             }
         }
@@ -47,7 +47,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = ['S1', 'nanopore', 'no_hit'] + (3..22).collect { 'NA' } + ['NA', 'NA', '0']
+                input[0] = [verdict: 'no_hit', species_name: 'NA', group_species_name: 'NA']
                 """
             }
         }
@@ -55,6 +55,47 @@ nextflow_function {
         then {
             assert function.success
             assert function.result == null
+        }
+    }
+
+    test("parseSpeciesCheck: reads by column name, so order and extra columns don't matter") {
+
+        function "parseSpeciesCheck"
+
+        when {
+            function {
+                """
+                // columns shuffled, one the reader has never heard of
+                input[0] = 'new_thing\\tspecies_name\\tverdict\\nx\\tEscherichia coli\\tmatch\\n'
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result.verdict == 'match'
+            assert function.result.species_name == 'Escherichia coli'
+            assert function.result.new_thing == 'x'
+        }
+    }
+
+    test("parseSpeciesCheck: a missing column is absent, not an error; a short row loses its tail") {
+
+        function "parseSpeciesCheck"
+
+        when {
+            function {
+                """
+                input[0] = 'verdict\\tspecies_name\\taccession\\nmatch\\tEscherichia coli\\n'
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result.verdict == 'match'
+            assert !function.result.containsKey('accession')
+            assert function.result.group_species_name == null
         }
     }
 }

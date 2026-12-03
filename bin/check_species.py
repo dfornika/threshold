@@ -79,7 +79,7 @@ not caught.
 best hit's row, abundances summed, Contig_name naming the canonical species), for
 speccheck: its Sylph criteria require exactly one genome and a species name.
 
-Prints one tab-separated line:
+Prints a header line (OUTPUT_FIELDS) and one tab-separated row, with:
   sample, platform, verdict, expected_taxid (;-separated), accession,
   species_taxid, species_name, adjusted_ani, taxonomic_abundance, n_hits,
   expected_source (sample/project/NA), matched_taxid, sequence_abundance,
@@ -97,6 +97,18 @@ import re
 import sys
 
 NA = "NA"
+
+# The output's columns, in order. The file has this header, and every consumer
+# reads it by name, so adding a column at the end (or anywhere) breaks nobody.
+OUTPUT_FIELDS = [
+    "sample", "platform", "verdict", "expected_taxid", "accession", "species_taxid",
+    "species_name", "adjusted_ani", "taxonomic_abundance", "n_hits", "expected_source",
+    "matched_taxid", "sequence_abundance", "sylph_dbs", "sylph_classified_pct",
+    "kraken2_verdict", "kraken2_matched_taxid", "kraken2_expected_pct",
+    "kraken2_classified_pct", "kraken2_top_taxon", "kraken2_top_pct", "kraken2_dbs",
+    "kraken2_best_db", "species_group", "group_species_name", "group_n_hits",
+]
+
 
 
 def load_manifest(path):
@@ -476,6 +488,9 @@ def main():
         (group["species_name"] or NA) if group else NA,
         str(len(top_entry["hits"])) if top_entry else "0",
     ]
+    if len(fields) != len(OUTPUT_FIELDS):
+        sys.exit(f"internal error: {len(fields)} values for {len(OUTPUT_FIELDS)} output columns")
+    print("\t".join(OUTPUT_FIELDS))
     print("\t".join(fields))
 
 

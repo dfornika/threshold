@@ -26,7 +26,7 @@ include { loadBuscoLineageTable } from './busco_lineage'
 include { resolveBuscoLineage } from './busco_lineage'
 include { ASSEMBLY_SUMMARY  } from '../../modules/local/assembly_summary/main'
 include { isEmptyFasta      } from './assembly_checks'
-include { checkedOrganism   } from './species_check_table'
+include { checkedOrganism ; parseSpeciesCheck ; speciesCheckConsistent ; speciesCheckValue } from './species_check_table'
 include { noAssemblyRow     } from './assembly_checks'
 
 workflow ASSEMBLY_ANALYSIS {
@@ -77,7 +77,7 @@ workflow ASSEMBLY_ANALYSIS {
         // GENOME_SIZE runs for every assemble sample.
         //
         def ch_ref_by_id  = ch_sample_reference.map { m, fa -> tuple(m.id, fa) }
-        def ch_taxid_by_id = ch_species_check.map { m, tsv -> tuple(m.id, tsv.text.trim().split('\t')[5]) }
+        def ch_taxid_by_id = ch_species_check.map { m, tsv -> tuple(m.id, speciesCheckValue(parseSpeciesCheck(tsv.text), 'species_taxid') ?: 'NA') }
 
         def ch_size_in = ch_gated.assemble
             .map { meta, _reads -> tuple(meta.id, meta) }
@@ -212,8 +212,8 @@ workflow ASSEMBLY_ANALYSIS {
             }
 
             def ch_organism_by_id = ch_species_check.map { m, tsv ->
-                def cols = tsv.text.trim().split('\t')
-                tuple(m.id, cols[2] in ['match', 'not_checked'] ? checkedOrganism(cols) : null)
+                def row = parseSpeciesCheck(tsv.text)
+                tuple(m.id, speciesCheckConsistent(row) ? checkedOrganism(row) : null)
             }
 
             def ch_busco_in = ch_assembly
