@@ -52,7 +52,7 @@ workflow READ_QC_AND_DEHOSTING {
             name: 'sample_manifest.tsv',
             storeDir: "${outdir}/run_info/pipeline_info",
             sort: true,
-            seed: "sample\tplatform\tsample_type\texpected_taxid\tproject_id\ttags\n",
+            seed: "sample\tplatform\tsample_type\tsamplesheet_expected_taxid\tproject_id\ttags\n",
             newLine: true
         )
 
@@ -111,7 +111,8 @@ workflow READ_QC_AND_DEHOSTING {
                 name: 'dehost_summary.tsv',
                 storeDir: "${outdir}/summary/stage_tables",
                 sort: { file -> file.name },   // by file name (= sample), not full work-dir path, so row order is stable across runs
-                seed: "sample\tplatform\tinput_reads\thost_reads\tdehosted_reads\tpercent_host\n"
+                keepHeader: true,   // each file has the header; keep it once
+                skip: 1
             )
             .ifEmpty([])
     }
@@ -137,7 +138,7 @@ workflow READ_QC_AND_DEHOSTING {
     emit:
     reads          = ch_clean_reads     // tuple(meta, reads) - trimmed + dehosted, ready for downstream analysis
     multiqc_files  = ch_multiqc_files   // tuple(meta, file) - per-sample MultiQC inputs, with meta for per-group reports
-    sample_manifest = ch_sample_manifest // path - sample, platform, sample_type, expected_taxid, project_id, tags - anchor row list for SAMPLE_SUMMARY
+    sample_manifest = ch_sample_manifest // path - sample, platform, sample_type, samplesheet_expected_taxid, project_id, tags - anchor row list for SAMPLE_SUMMARY
     dehost_summary  = ch_dehost_summary  // path (or []) - for SAMPLE_SUMMARY
     fastp_json      = fastp_final_qc_out.json // tuple(meta, json) - fastp report on the final (trimmed + dehosted) Illumina reads
     raw_qc_json     = fastp_trim_out.json.mix(fastplong_trim_out.json)             // tuple(meta, json) - fastp / fastplong of the first pass: the bases as sequenced

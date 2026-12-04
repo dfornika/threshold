@@ -79,15 +79,9 @@ not caught.
 best hit's row, abundances summed, Contig_name naming the canonical species), for
 speccheck: its Sylph criteria require exactly one genome and a species name.
 
-Prints a header line (OUTPUT_FIELDS) and one tab-separated row, with:
-  sample, platform, verdict, expected_taxid (;-separated), accession,
-  species_taxid, species_name, adjusted_ani, taxonomic_abundance, n_hits,
-  expected_source (sample/project/NA), matched_taxid, sequence_abundance,
-  sylph_dbs (;-separated database file names, or NA), sylph_classified_pct,
-  kraken2_verdict, kraken2_matched_taxid, kraken2_expected_pct,
-  kraken2_classified_pct, kraken2_top_taxon, kraken2_top_pct, kraken2_dbs
-  (;-separated), kraken2_best_db  (all kraken2_* are NA without kraken2 reports),
-  species_group, group_species_name, group_n_hits (NA, NA, 1 outside a group)
+Prints a header line (OUTPUT_FIELDS, the column names and their order) and one
+tab-separated row. What each column means is in docs/output.md; every consumer
+reads the columns by name.
 """
 
 import argparse
@@ -101,12 +95,32 @@ NA = "NA"
 # The output's columns, in order. The file has this header, and every consumer
 # reads it by name, so adding a column at the end (or anywhere) breaks nobody.
 OUTPUT_FIELDS = [
-    "sample", "platform", "verdict", "expected_taxid", "accession", "species_taxid",
-    "species_name", "adjusted_ani", "taxonomic_abundance", "n_hits", "expected_source",
-    "matched_taxid", "sequence_abundance", "sylph_dbs", "sylph_classified_pct",
-    "kraken2_verdict", "kraken2_matched_taxid", "kraken2_expected_pct",
-    "kraken2_classified_pct", "kraken2_top_taxon", "kraken2_top_pct", "kraken2_dbs",
-    "kraken2_best_db", "species_group", "group_species_name", "group_n_hits",
+    "sample",
+    "platform",
+    "sylph_verdict",
+    "expected_taxids",
+    "sylph_top_accession",
+    "sylph_top_species_taxid",
+    "sylph_top_species_name",
+    "sylph_top_adjusted_ani_pct",
+    "sylph_top_taxonomic_abundance_pct",
+    "sylph_n_hits",
+    "expected_taxids_source",
+    "sylph_matched_taxid",
+    "sylph_top_sequence_abundance_pct",
+    "sylph_dbs",
+    "sylph_classified_pct",
+    "kraken2_verdict",
+    "kraken2_matched_taxid",
+    "kraken2_expected_pct",
+    "kraken2_classified_pct",
+    "kraken2_top_taxon",
+    "kraken2_top_pct",
+    "kraken2_dbs",
+    "kraken2_best_db",
+    "species_group",
+    "species_group_canonical_name",
+    "species_group_n_hits",
 ]
 
 

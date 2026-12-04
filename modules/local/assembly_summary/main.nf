@@ -33,6 +33,7 @@ process ASSEMBLY_SUMMARY {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    printf '%s\\t%s\\t%s\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\n' "${meta.id}" "${meta.platform}" "${meta.assembler}" > ${prefix}.assembly_summary.tsv
+    printf 'sample\\tplatform\\tassembler\\tassembly_n_contigs\\tassembly_total_length_bp\\tassembly_largest_contig_bp\\tassembly_n50_bp\\tassembly_genome_fraction_pct\\tassembly_checkm2_completeness_pct\\tassembly_checkm2_contamination_pct\\tassembly_quast_genomic_features_complete\\tassembly_quast_genomic_features_partial\\tassembly_busco_complete_pct\\tassembly_busco_duplicated_pct\\tassembly_busco_missing_pct\\tassembly_busco_lineage\\n' > ${prefix}.assembly_summary.tsv
+    printf '%s\\t%s\\t%s\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\n' "${meta.id}" "${meta.platform}" "${meta.assembler}" >> ${prefix}.assembly_summary.tsv
     """
 }

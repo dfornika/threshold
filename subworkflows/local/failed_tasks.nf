@@ -46,5 +46,5 @@ def failedTasks(List rows) {
 
 def failedTasksTsv(List tasks) {
     def rows = tasks.collect { task -> [task.process, task.tag, task.exit, task.attempts, task.workdir].join('\t') }
-    return (['process\ttag\texit\tattempts\tworkdir'] + rows).join('\n') + '\n'
+    return (['process\ttag\texit_status\tattempts\twork_dir'] + rows).join('\n') + '\n'
 }

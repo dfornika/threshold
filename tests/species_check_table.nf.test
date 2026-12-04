@@ -11,7 +11,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [verdict: 'match', species_name: 'Shigella flexneri', species_group: 'escherichia_shigella', group_species_name: 'Escherichia coli', group_n_hits: '2']
+                input[0] = [sylph_verdict: 'match', sylph_top_species_name: 'Shigella flexneri', species_group: 'escherichia_shigella', species_group_canonical_name: 'Escherichia coli', species_group_n_hits: '2']
                 """
             }
         }
@@ -29,7 +29,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [verdict: 'match', species_name: 'Escherichia coli']
+                input[0] = [sylph_verdict: 'match', sylph_top_species_name: 'Escherichia coli']
                 """
             }
         }
@@ -47,7 +47,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [verdict: 'no_hit', species_name: 'NA', group_species_name: 'NA']
+                input[0] = [sylph_verdict: 'no_hit', sylph_top_species_name: 'NA', species_group_canonical_name: 'NA']
                 """
             }
         }
@@ -66,15 +66,15 @@ nextflow_function {
             function {
                 """
                 // columns shuffled, one the reader has never heard of
-                input[0] = 'new_thing\\tspecies_name\\tverdict\\nx\\tEscherichia coli\\tmatch\\n'
+                input[0] = 'new_thing\\tsylph_top_species_name\\tsylph_verdict\\nx\\tEscherichia coli\\tmatch\\n'
                 """
             }
         }
 
         then {
             assert function.success
-            assert function.result.verdict == 'match'
-            assert function.result.species_name == 'Escherichia coli'
+            assert function.result.sylph_verdict == 'match'
+            assert function.result.sylph_top_species_name == 'Escherichia coli'
             assert function.result.new_thing == 'x'
         }
     }
@@ -86,16 +86,16 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = 'verdict\\tspecies_name\\taccession\\nmatch\\tEscherichia coli\\n'
+                input[0] = 'sylph_verdict\\tsylph_top_species_name\\tsylph_top_accession\\nmatch\\tEscherichia coli\\n'
                 """
             }
         }
 
         then {
             assert function.success
-            assert function.result.verdict == 'match'
-            assert !function.result.containsKey('accession')
-            assert function.result.group_species_name == null
+            assert function.result.sylph_verdict == 'match'
+            assert !function.result.containsKey('sylph_top_accession')
+            assert function.result.species_group_canonical_name == null
         }
     }
 }

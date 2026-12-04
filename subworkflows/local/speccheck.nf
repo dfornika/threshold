@@ -68,7 +68,7 @@ workflow SPECCHECK {
             def row = parseSpeciesCheck(tsv.text)
             def organism = checkedOrganism(row)
             def usable = speciesCheckConsistent(row) && organism
-            tuple(meta.id, [name: usable ? organism : null, verdict: row.verdict])
+            tuple(meta.id, [name: usable ? organism : null, verdict: row.sylph_verdict])
         }
 
         // Anchor on the QUAST report (one per assembled isolate) and join

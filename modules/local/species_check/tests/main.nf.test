@@ -33,13 +33,13 @@ nextflow_process {
             assert process.success
             def lines = file(process.out.result.get(0).get(1).toString()).readLines()
             def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
-            assert cols.verdict == 'match'
-            assert cols.species_name == 'Shigella flexneri'       // the pool's best hit, reported truthfully
-            assert cols.n_hits == '2'                       // two sylph hits...
-            assert cols.sequence_abundance == '100'                    // ...pooled to the whole sample
+            assert cols.sylph_verdict == 'match'
+            assert cols.sylph_top_species_name == 'Shigella flexneri'       // the pool's best hit, reported truthfully
+            assert cols.sylph_n_hits == '2'                       // two sylph hits...
+            assert cols.sylph_top_sequence_abundance_pct == '100'                    // ...pooled to the whole sample
             assert cols.species_group == 'escherichia_shigella'
-            assert cols.group_species_name == 'Escherichia coli'       // what speccheck and BUSCO use
-            assert cols.group_n_hits == '2'
+            assert cols.species_group_canonical_name == 'Escherichia coli'       // what speccheck and BUSCO use
+            assert cols.species_group_n_hits == '2'
 
             // speccheck gets ONE genome, named as the canonical species
             def pooled = file(process.out.pooled_profile.get(0).get(1).toString()).readLines()
@@ -69,7 +69,7 @@ nextflow_process {
             assert process.success
             def lines = file(process.out.result.get(0).get(1).toString()).readLines()
             def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
-            assert cols.verdict == 'mismatch'
+            assert cols.sylph_verdict == 'mismatch'
             assert cols.species_group == 'NA'
             assert file(process.out.pooled_profile.get(0).get(1).toString()).readLines().size() == 3   // both genomes kept
         }
@@ -96,9 +96,9 @@ nextflow_process {
             assert process.success
             def lines = file(process.out.result.get(0).get(1).toString()).readLines()
             def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
-            assert cols.verdict == 'match'
-            assert cols.n_hits == '3'
-            assert cols.sequence_abundance == '95'                     // the pool, not 100: 5% is Salmonella
+            assert cols.sylph_verdict == 'match'
+            assert cols.sylph_n_hits == '3'
+            assert cols.sylph_top_sequence_abundance_pct == '95'                     // the pool, not 100: 5% is Salmonella
             def pooled = file(process.out.pooled_profile.get(0).get(1).toString()).readLines()
             assert pooled.size() == 3                   // header + the pool + the Salmonella row
             assert pooled[2].contains('Salmonella enterica')

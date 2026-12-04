@@ -27,8 +27,8 @@ caveats.
    species, see [species groups](usage.md#species-groups). Skipped
    for `amplicon_16s` samples; toggle with `--skip_species_id`.
    **Naïve depth** is also reported for every sample: sequenced bases divided by
-   the target size, as sequenced (`naive_raw_depth`) and after trimming and
-   dehosting (`naive_clean_depth`), with fastp's duplication rate for Illumina.
+   the target size, as sequenced (`naive_raw_depth_x`) and after trimming and
+   dehosting (`naive_clean_depth_x`), with fastp's duplication rate for Illumina.
    The target size is the samplesheet's `genome_size`, else the reference genome's
    length, else a coarse per-species size; with none of these the depths are `NA`
    (no size is guessed). It is a simple number to quote, not a substitute for the

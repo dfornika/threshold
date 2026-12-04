@@ -59,7 +59,7 @@ workflow REFERENCE_GENOME {
     def ch_observed = ch_species_check.map { meta, file ->
         def row = parseSpeciesCheck(file.text)
         def consistent = speciesCheckConsistent(row)
-        def accession = speciesCheckValue(row, 'accession')
+        def accession = speciesCheckValue(row, 'sylph_top_accession')
         if (meta.sample_type == 'isolate' && referenceNeeded() && consistent && accession && !isAssemblyAccession(accession)) {
             log.warn("${meta.id}: species-ID top hit '${accession}' isn't an NCBI assembly accession, so no reference will be fetched for it")
         }

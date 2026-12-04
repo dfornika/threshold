@@ -23,6 +23,27 @@ NA = "NA"
 # The one-line BUSCO result, e.g. C:98.7%[S:98.0%,D:0.7%],F:0.4%,M:0.9%,n:124
 BUSCO_RE = re.compile(r"C:(?P<complete>[0-9.]+)%\[S:[0-9.]+%,D:(?P<duplicated>[0-9.]+)%\],F:[0-9.]+%,M:(?P<missing>[0-9.]+)%")
 BUSCO_LINEAGE_RE = re.compile(r"(?:lineage_dataset|The lineage dataset is):?\s*([^\s#]+)")
+# The output's columns, in order: a header line, then one row. Every consumer
+# reads by column name (see docs/output.md for what each means).
+OUTPUT_FIELDS = [
+    "sample",
+    "platform",
+    "assembler",
+    "assembly_n_contigs",
+    "assembly_total_length_bp",
+    "assembly_largest_contig_bp",
+    "assembly_n50_bp",
+    "assembly_genome_fraction_pct",
+    "assembly_checkm2_completeness_pct",
+    "assembly_checkm2_contamination_pct",
+    "assembly_quast_genomic_features_complete",
+    "assembly_quast_genomic_features_partial",
+    "assembly_busco_complete_pct",
+    "assembly_busco_duplicated_pct",
+    "assembly_busco_missing_pct",
+    "assembly_busco_lineage",
+]
+
 BUSCO_NA = {"busco_complete": NA, "busco_duplicated": NA, "busco_missing": NA, "busco_lineage": NA}
 
 
@@ -101,6 +122,7 @@ def main():
 
     b = parse_busco(args.busco) if args.busco else BUSCO_NA
 
+    print("\t".join(OUTPUT_FIELDS))
     print(
         f"{args.sample}\t{args.platform}\t{args.assembler}\t"
         f"{q['n_contigs']}\t{q['total_length']}\t{q['largest_contig']}\t{q['n50']}\t"

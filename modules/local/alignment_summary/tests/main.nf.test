@@ -30,15 +30,16 @@ nextflow_process {
 
         then {
             assert process.success
-            def cols = path(process.out.summary.get(0).get(1)).readLines()[0].split('\t')
+            def lines = path(process.out.summary.get(0).get(1)).readLines()
+            def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
             assertAll(
                 { assert cols.size() == 9 },
-                { assert cols[0] == 'pe' },
-                { assert cols[1] == 'illumina' },
-                { assert cols[2] == '0.64' },            // mean_depth
-                { assert cols[4] == '0.45722' },         // frac_ref_1x
-                { assert cols[7] == '0.90860' },         // frac_reads_aligned, from the pair row (read1 is 0.92970)
-                { assert cols[8] == '152.00' }           // median_insert_size
+                { assert cols.sample == 'pe' },
+                { assert cols.platform == 'illumina' },
+                { assert cols.alignment_mean_depth_x == '0.64' },            // mean_depth
+                { assert cols.alignment_ref_bases_at_1x_frac == '0.45722' },         // frac_ref_1x
+                { assert cols.alignment_reads_aligned_frac == '0.90860' },         // frac_reads_aligned, from the pair row (read1 is 0.92970)
+                { assert cols.alignment_median_insert_size_bp == '152.00' }           // median_insert_size
             )
             // GHRU-style depth table for speccheck: short-read row, mean depth
             assert path(process.out.depth.get(0).get(1)).readLines() == ['Sample_id\tRead_type\tDepth', 'pe\tshort\t0.64']
@@ -62,12 +63,13 @@ nextflow_process {
 
         then {
             assert process.success
-            def cols = path(process.out.summary.get(0).get(1)).readLines()[0].split('\t')
+            def lines = path(process.out.summary.get(0).get(1)).readLines()
+            def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
             assertAll(
-                { assert cols[1] == 'nanopore' },
-                { assert cols[2] == '1.10' },
-                { assert cols[7] == '0.88640' },
-                { assert cols[8] == 'NA' }
+                { assert cols.platform == 'nanopore' },
+                { assert cols.alignment_mean_depth_x == '1.10' },
+                { assert cols.alignment_reads_aligned_frac == '0.88640' },
+                { assert cols.alignment_median_insert_size_bp == 'NA' }
             )
             assert path(process.out.depth.get(0).get(1)).readLines() == ['Sample_id\tRead_type\tDepth', 'ont\tlong\t1.10']
         }
@@ -90,11 +92,12 @@ nextflow_process {
 
         then {
             assert process.success
-            def cols = path(process.out.summary.get(0).get(1)).readLines()[0].split('\t')
+            def lines = path(process.out.summary.get(0).get(1)).readLines()
+            def cols = [lines[0].split('\t'), lines[1].split('\t')].transpose().collectEntries { pair -> [(pair[0]): pair[1]] }
             assertAll(
-                { assert cols[2] == '1.10' },
-                { assert cols[7] == 'NA' },
-                { assert cols[8] == 'NA' }
+                { assert cols.alignment_mean_depth_x == '1.10' },
+                { assert cols.alignment_reads_aligned_frac == 'NA' },
+                { assert cols.alignment_median_insert_size_bp == 'NA' }
             )
         }
     }

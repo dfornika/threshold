@@ -99,6 +99,214 @@ directory and copies those files into it, so the crate cannot be tucked into a
 subdirectory without losing the outputs: in a comparable run the crate listed 77
 files at the root but only 21 from `run_info/`.
 
+## Column dictionary
+
+Every table the pipeline publishes, and what each column means. All of them are
+read by column name, never by position, so order is not a contract and a new
+column breaks nobody.
+
+- [Naming](#naming)
+- [`sample_summary.csv`](#sample_summarycsv)
+- [`sample_manifest.tsv`](#sample_manifesttsv)
+- [Dehosting](#dehosting-dehost_summarytsv)
+- [Species check](#species-check-species_check_summarytsv)
+- [Assembly](#assembly-assembly_summarytsv)
+- [Naive depth](#naive-depth-depth_summarytsv)
+- [Alignment](#alignment-alignment_summarytsv)
+- [`failed_tasks.tsv`](#failed_taskstsv)
+- [Files in another tool's format](#files-in-another-tools-format)
+
+### Naming
+
+A column name says where it came from, what it is and, where there is one, its
+unit:
+
+- **Prefix = source.** `samplesheet_` is what you gave in the samplesheet;
+  `sylph_`, `kraken2_`, `fastp_`, `dehost_`, `assembly_`, `alignment_`, `naive_`
+  and `speccheck_` are the tool or stage that produced it. `sample` and
+  `platform` open every table.
+- **Suffix = unit.** `_pct` is a percentage (0-100), `_frac` a fraction (0-1),
+  `_bp` base pairs, `_x` a depth (mean reads covering a base), `_reads` and
+  `_bases` counts. No suffix: a name, a taxid, a count of things, or a verdict.
+- **Same name everywhere.** A column has the same name in its stage table
+  (`summary/stage_tables/`), the per-sample file in `by_sample/` and
+  `sample_summary.csv`. The summary only picks the key ones.
+- **`NA`** means not measured: the stage was skipped, did not apply to the
+  sample, or had nothing to report. It is never a zero in disguise.
+
+### `sample_summary.csv`
+
+`summary/sample_summary.csv` (comma-separated; so are the per-group copies):
+one row per sample, key results of every stage. The columns of each stage are
+described in that stage's section below, under the same names; this table lists
+the ones that belong to the summary alone.
+
+| Column                       | Meaning                                                                                                                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`, `platform`         | From the samplesheet: the sample id, and `illumina` or `nanopore`.                                                                                                                                                                  |
+| `sample_type`                | From the samplesheet: `isolate`, `metagenomic`, `amplicon_16s` or `amplicon_other`.                                                                                                                                                 |
+| `samplesheet_expected_taxid` | The `expected_taxid` the samplesheet gave this sample, or `NA`. Only that: a sample expected to match its project's taxids has `NA` here, and the taxids actually used are in `expected_taxids`.                                    |
+| `project_id`, `tags`         | From the samplesheet, or `NA`. `tags` is colon-separated.                                                                                                                                                                           |
+| `species_check_concordance`  | How the sylph and kraken2 verdicts relate: `agree_match`, `agree_mismatch`, `disagree`, `sylph_only`, `kraken2_only`, `no_call`, or `NA` when one of the tools did not run. For finding samples where the two classifiers disagree. |
+| `speccheck_overall_qc`       | speccheck's overall result for the sample: `PASS`, `WARN` or `FAIL`.                                                                                                                                                                |
+| `speccheck_qualibact_qc`     | The same, for the QualiBact thresholds alone.                                                                                                                                                                                       |
+| `speccheck_reasons`          | Why a sample did not pass, in speccheck's words.                                                                                                                                                                                    |
+
+Then, in this order: the key columns of [dehosting](#dehosting-dehost_summarytsv),
+[species check](#species-check-species_check_summarytsv),
+[assembly](#assembly-assembly_summarytsv),
+[naive depth](#naive-depth-depth_summarytsv) and
+[alignment](#alignment-alignment_summarytsv).
+
+### `sample_manifest.tsv`
+
+`run_info/pipeline_info/sample_manifest.tsv`: the samples as the pipeline read
+them. `sample`, `platform`, `sample_type`, `samplesheet_expected_taxid`,
+`project_id` and `tags`, as in the summary above.
+
+### Dehosting: `dehost_summary.tsv`
+
+`summary/stage_tables/dehost_summary.tsv`; per sample
+`by_sample/<id>/dehost/<id>.dehost.stats.tsv`. Only when dehosting ran.
+
+| Column                  | Meaning                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `dehost_input_reads`    | Reads entering dehosting (after trimming). For paired reads, reads of both mates.                              |
+| `dehost_host_reads`     | Reads removed as host. A pair is removed if either mate hits the host.                                         |
+| `dehost_retained_reads` | Reads kept and passed on.                                                                                      |
+| `dehost_host_pct`       | `dehost_host_reads` as a percentage of `dehost_input_reads`. In the summary this is the only dehosting column. |
+
+### Species check: `species_check_summary.tsv`
+
+`summary/stage_tables/species_check_summary.tsv`; per sample
+`by_sample/<id>/species_id/<id>.species_check.tsv`. Compares what sylph (and
+kraken2, if run) found with the taxa the sample should be.
+
+**Expectation**
+
+| Column                   | Meaning                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `expected_taxids`        | The NCBI taxids the sample was checked against, `;`-separated: its own `expected_taxid` if the samplesheet gave one, else its project's (`--project_expected_taxids`). `NA` if none. |
+| `expected_taxids_source` | Where they came from: `sample`, `project` or `NA`.                                                                                                                                   |
+
+**sylph** (the verdict that gates speccheck)
+
+| Column                              | Meaning                                                                                                                                                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sylph_verdict`                     | `match`, `mismatch`, `unresolved` (the top hit is not in the manifest, so no taxonomy to compare), `no_hit` (sylph reported nothing) or `not_checked` (no expected taxa).                                      |
+| `sylph_matched_taxid`               | The expected taxid the result matched, or `NA`.                                                                                                                                                                |
+| `sylph_top_species_name`            | Species of the top hit (the pool's best hit when in a species group). `NA` with no hit.                                                                                                                        |
+| `sylph_top_species_taxid`           | Its NCBI species taxid.                                                                                                                                                                                        |
+| `sylph_top_accession`               | Its genome's assembly accession (the database genome it matched).                                                                                                                                              |
+| `sylph_top_adjusted_ani_pct`        | sylph's adjusted ANI of the top hit, in percent.                                                                                                                                                               |
+| `sylph_top_taxonomic_abundance_pct` | sylph's taxonomic abundance of the top hit (share of organisms, normalised for genome size), percent. For a species group, the pool's sum.                                                                     |
+| `sylph_top_sequence_abundance_pct`  | sylph's sequence abundance of the top hit: its share of the reads (of all reads, as the pipeline runs sylph with `--estimate-unknown`), percent. Hits are ranked by this. For a species group, the pool's sum. |
+| `sylph_n_hits`                      | How many genomes sylph reported, before any pooling.                                                                                                                                                           |
+| `sylph_dbs`                         | The sylph databases searched (file names, `;`-separated).                                                                                                                                                      |
+| `sylph_classified_pct`              | Share of all reads sylph assigned to any genome: the sum of the hits' sequence abundance.                                                                                                                      |
+
+**kraken2** (advisory; `NA` unless `--kraken2_db` is set)
+
+| Column                   | Meaning                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `kraken2_verdict`        | `match`, `mismatch`, `low_classified`, `no_hit` or `not_checked`. With several databases, the best one wins. |
+| `kraken2_matched_taxid`  | The expected taxid (or member of its species group) the result matched.                                      |
+| `kraken2_expected_pct`   | Percentage of the _classified_ reads that fall in the expected taxa.                                         |
+| `kraken2_classified_pct` | Percentage of _all_ reads kraken2 classified.                                                                |
+| `kraken2_top_taxon`      | The most abundant taxon.                                                                                     |
+| `kraken2_top_pct`        | That taxon's percentage of the classified reads.                                                             |
+| `kraken2_dbs`            | The databases used (`;`-separated).                                                                          |
+| `kraken2_best_db`        | The database whose result decided the verdict.                                                               |
+
+**Species group** (E. coli and _Shigella_ and the like; see [species groups](usage.md#species-groups))
+
+| Column                         | Meaning                                                                                |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| `species_group`                | The group the top hit belongs to, or `NA`.                                             |
+| `species_group_canonical_name` | The species speccheck and BUSCO use for that group (e.g. _Escherichia coli_), or `NA`. |
+| `species_group_n_hits`         | How many sylph hits were pooled (`0` when there is no hit, `1` outside a group).       |
+
+The summary has all of the above except `kraken2_matched_taxid`,
+`kraken2_top_pct`, `kraken2_best_db`, `species_group_canonical_name` and
+`species_group_n_hits`.
+
+### Assembly: `assembly_summary.tsv`
+
+`summary/stage_tables/assembly_summary.tsv`; one row per isolate. A sample whose
+assembler produced nothing gets zero contigs and length, and `NA` for the rest.
+CheckM2 and BUSCO columns are `NA` unless `--checkm2_db` / `--busco_db` is set.
+
+| Column                                     | Meaning                                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `assembler`                                | `shovill` (Illumina) or `dragonflye` (Nanopore).                                       |
+| `assembly_n_contigs`                       | Contigs (QUAST).                                                                       |
+| `assembly_total_length_bp`                 | Total assembly length (QUAST).                                                         |
+| `assembly_largest_contig_bp`               | Largest contig (QUAST). Stage table only.                                              |
+| `assembly_n50_bp`                          | N50 (QUAST).                                                                           |
+| `assembly_genome_fraction_pct`             | Percentage of the reference covered by the assembly (QUAST; `NA` without a reference). |
+| `assembly_quast_genomic_features_complete` | Reference genes (from its GFF3) fully recovered (QUAST; `NA` without annotation).      |
+| `assembly_quast_genomic_features_partial`  | Reference genes partly recovered.                                                      |
+| `assembly_checkm2_completeness_pct`        | CheckM2 completeness.                                                                  |
+| `assembly_checkm2_contamination_pct`       | CheckM2 contamination.                                                                 |
+| `assembly_busco_complete_pct`              | BUSCO complete (single-copy and duplicated) genes, percent.                            |
+| `assembly_busco_duplicated_pct`            | BUSCO duplicated genes, percent.                                                       |
+| `assembly_busco_missing_pct`               | BUSCO missing genes, percent.                                                          |
+| `assembly_busco_lineage`                   | The BUSCO lineage used.                                                                |
+
+### Naive depth: `depth_summary.tsv`
+
+`summary/stage_tables/depth_summary.tsv`; per sample
+`by_sample/<id>/depth/<id>.naive_depth.tsv`. Every sample. Simple on purpose:
+sequenced bases over the target's size; see the aligned depth below for depth
+against a reference.
+
+| Column                     | Meaning                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `raw_bases`                | Bases as sequenced, before trimming and dehosting (fastp / fastplong, first pass).                                                                                              |
+| `clean_bases`              | Bases of the reads that go on to every later step, after trimming and dehosting.                                                                                                |
+| `naive_target_size_bp`     | The size the bases are divided by. `NA` when nothing says how big the target is.                                                                                                |
+| `naive_target_size_source` | Where that size came from: `sample` (the samplesheet's `genome_size`), `reference` (the reference genome's length), `table` (a coarse per-species size) or `NA`. Never guessed. |
+| `naive_raw_depth_x`        | `raw_bases` / `naive_target_size_bp`. `NA` without a size.                                                                                                                      |
+| `naive_clean_depth_x`      | `clean_bases` / `naive_target_size_bp`.                                                                                                                                         |
+| `fastp_duplication_pct`    | fastp's duplication rate of the library as sequenced, percent. Illumina only; `NA` for Nanopore.                                                                                |
+
+### Alignment: `alignment_summary.tsv`
+
+`summary/stage_tables/alignment_summary.tsv`; isolates with a reference. Reads
+aligned to the reference (usually a species representative, not the sample's own
+strain, so read these as indicators). riker's own files are in
+`by_sample/<id>/alignment/`.
+
+| Column                            | Meaning                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `alignment_mean_depth_x`          | Mean depth over the reference. This is the depth speccheck is given.                    |
+| `alignment_median_depth_x`        | Median depth over the reference.                                                        |
+| `alignment_ref_bases_at_1x_frac`  | Fraction of the reference's bases covered at least once.                                |
+| `alignment_ref_bases_at_10x_frac` | Fraction of the reference's bases covered at least 10 times.                            |
+| `alignment_fold_80_penalty`       | How much more sequencing 80% of the reference would need to reach the mean (1 is even). |
+| `alignment_reads_aligned_frac`    | Fraction of reads that aligned.                                                         |
+| `alignment_median_insert_size_bp` | Median insert size. Paired Illumina only.                                               |
+
+### `failed_tasks.tsv`
+
+`summary/failed_tasks.tsv`: tasks that failed and were skipped (see
+[failures](usage.md#failures-dont-stop-the-run)). Header only when nothing failed.
+
+| Column        | Meaning                                                            |
+| ------------- | ------------------------------------------------------------------ |
+| `process`     | The Nextflow process.                                              |
+| `tag`         | What the task was for, usually the sample id.                      |
+| `exit_status` | The task's exit code.                                              |
+| `attempts`    | How many times it ran.                                             |
+| `work_dir`    | The task's work directory, where its `.command.log` and files are. |
+
+### Files in another tool's format
+
+These keep the tool's own columns: `<id>.sylph_pooled.tsv` (a sylph profile),
+speccheck's `report.csv` / `report.full.csv` and `<id>.speccheck.csv`, the
+`<id>.depth.tsv` handed to speccheck (`Sample_id`, `Read_type`, `Depth`), riker's
+metrics files, and the QUAST, CheckM2 and BUSCO reports.
+
 ## Adding a new process
 
 Give it a `publishDir` in `conf/modules.config` if its results should be kept,

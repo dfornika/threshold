@@ -25,7 +25,7 @@ workflow NAIVE_DEPTH_SUMMARY {
     main:
 
     def ch_ref_by_id   = ch_sample_reference.map { meta, ref -> tuple(meta.id, ref) }
-    def ch_taxid_by_id = ch_species_check.map { meta, tsv -> tuple(meta.id, speciesCheckValue(parseSpeciesCheck(tsv.text), 'species_taxid') ?: 'NA') }
+    def ch_taxid_by_id = ch_species_check.map { meta, tsv -> tuple(meta.id, speciesCheckValue(parseSpeciesCheck(tsv.text), 'sylph_top_species_taxid') ?: 'NA') }
 
     def ch_in = ch_samples
         .map { meta, _reads -> tuple(meta.id, meta) }

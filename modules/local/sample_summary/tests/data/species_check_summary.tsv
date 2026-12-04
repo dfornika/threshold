@@ -1,4 +1,4 @@
-sample	verdict	kraken2_verdict
+sample	sylph_verdict	kraken2_verdict
 both_match	match	match
 both_mismatch	mismatch	mismatch
 split	match	mismatch

@@ -25,6 +25,20 @@ import sys
 
 NA = "NA"
 
+# The output's columns, in order: a header line, then one row. Every consumer
+# reads by column name (see docs/output.md for what each means).
+OUTPUT_FIELDS = [
+    "sample",
+    "platform",
+    "alignment_mean_depth_x",
+    "alignment_median_depth_x",
+    "alignment_ref_bases_at_1x_frac",
+    "alignment_ref_bases_at_10x_frac",
+    "alignment_fold_80_penalty",
+    "alignment_reads_aligned_frac",
+    "alignment_median_insert_size_bp",
+]
+
 
 def rows(path):
     if not path:
@@ -84,6 +98,7 @@ def main():
     if args.depth_out:
         write_depth(args.depth_out, args.sample, args.platform, pick(wgs, "mean_coverage"))
 
+    print("\t".join(OUTPUT_FIELDS))
     print(
         "\t".join(
             [
