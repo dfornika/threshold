@@ -76,7 +76,7 @@ nextflow_function {
         }
     }
 
-    test("noAssemblyRow has the assembly table's 16 columns") {
+    test("noAssemblyRow is a header + row with the assembly table's 16 columns") {
 
         function "noAssemblyRow"
 
@@ -90,8 +90,15 @@ nextflow_function {
 
         then {
             assert function.success
-            assert function.result == "NEG1\tnanopore\tdragonflye\t0\t0\t0\t0\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n"
-            assert function.result.trim().split('\t').size() == 16
+            def lines = function.result.readLines()
+            assert lines.size() == 2                       // header + one row, like a per-sample file
+            assert lines[1] == "NEG1\tnanopore\tdragonflye\t0\t0\t0\t0\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA"
+            assert lines[0].split('\t').size() == 16
+            // the header is the one parse_assembly_qc.py writes
+            def script = new File("${projectDir}/bin/parse_assembly_qc.py").text
+            def written = script.substring(script.indexOf('OUTPUT_FIELDS = ['), script.indexOf(']', script.indexOf('OUTPUT_FIELDS = [')))
+                .readLines().drop(1).collect { line -> line.trim().replaceAll('[",]', '') }.findAll { name -> name }
+            assert lines[0].split('\t') as List == written
         }
     }
 }

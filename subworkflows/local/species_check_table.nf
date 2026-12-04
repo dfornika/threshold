@@ -33,7 +33,7 @@ def speciesCheckValue(Map row, String column) {
 // Is the sample consistent with what it should be (a match, or nothing to check
 // it against)? Consumers only carry on with such samples.
 def speciesCheckConsistent(Map row) {
-    return row.verdict in ['match', 'not_checked']
+    return row.sylph_verdict in ['match', 'not_checked']
 }
 
 // The species name to pick thresholds and BUSCO lineages by: the group's
@@ -41,5 +41,5 @@ def speciesCheckConsistent(Map row) {
 // flexneri / E. coli pool is judged as E. coli), else the top hit's own species
 // name. null when there isn't one.
 def checkedOrganism(Map row) {
-    return speciesCheckValue(row, 'group_species_name') ?: speciesCheckValue(row, 'species_name')
+    return speciesCheckValue(row, 'species_group_canonical_name') ?: speciesCheckValue(row, 'sylph_top_species_name')
 }

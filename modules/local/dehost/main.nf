@@ -44,7 +44,7 @@ process DEHOST {
         samtools fastq -@ ${task.cpus} -f 4 -F 0x900 -n aln.bam ${scrub} | gzip > ${prefix}.dehosted.fastq.gz
 
         write_stats() {
-            printf 'sample\\tplatform\\tinput_reads\\thost_reads\\tdehosted_reads\\tpercent_host\\n' > ${prefix}.dehost.stats.tsv
+            printf 'sample\\tplatform\\tdehost_input_reads\\tdehost_host_reads\\tdehost_retained_reads\\tdehost_host_pct\\n' > ${prefix}.dehost.stats.tsv
             pct=\$(awk -v r=\$removed -v p=\$primary 'BEGIN{ if (p>0) printf "%.4f", (r/p)*100; else print "0.0000" }')
             printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "${meta.id}" "${meta.platform}" "\$primary" "\$removed" "\$retained" "\$pct" >> ${prefix}.dehost.stats.tsv
         }
@@ -72,7 +72,7 @@ process DEHOST {
         true ${scrub_r2}
         rm -f ${prefix}.dehosted_R1.raw.fastq.gz ${prefix}.dehosted_R2.raw.fastq.gz
 
-        printf 'sample\\tplatform\\tinput_reads\\thost_reads\\tdehosted_reads\\tpercent_host\\n' > ${prefix}.dehost.stats.tsv
+        printf 'sample\\tplatform\\tdehost_input_reads\\tdehost_host_reads\\tdehost_retained_reads\\tdehost_host_pct\\n' > ${prefix}.dehost.stats.tsv
         pct=\$(awk -v r=\$removed -v p=\$primary 'BEGIN{ if (p>0) printf "%.4f", (r/p)*100; else print "0.0000" }')
         printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "${meta.id}" "${meta.platform}" "\$primary" "\$removed" "\$retained" "\$pct" >> ${prefix}.dehost.stats.tsv
         """
@@ -83,14 +83,14 @@ process DEHOST {
     if (meta.single_end) {
         """
         echo '' | gzip > ${prefix}.dehosted.fastq.gz
-        printf 'sample\\tplatform\\tinput_reads\\thost_reads\\tdehosted_reads\\tpercent_host\\n' > ${prefix}.dehost.stats.tsv
+        printf 'sample\\tplatform\\tdehost_input_reads\\tdehost_host_reads\\tdehost_retained_reads\\tdehost_host_pct\\n' > ${prefix}.dehost.stats.tsv
         printf '%s\\t%s\\t0\\t0\\t0\\t0.0000\\n' "${meta.id}" "${meta.platform}" >> ${prefix}.dehost.stats.tsv
         """
     } else {
         """
         echo '' | gzip > ${prefix}.dehosted_R1.fastq.gz
         echo '' | gzip > ${prefix}.dehosted_R2.fastq.gz
-        printf 'sample\\tplatform\\tinput_reads\\thost_reads\\tdehosted_reads\\tpercent_host\\n' > ${prefix}.dehost.stats.tsv
+        printf 'sample\\tplatform\\tdehost_input_reads\\tdehost_host_reads\\tdehost_retained_reads\\tdehost_host_pct\\n' > ${prefix}.dehost.stats.tsv
         printf '%s\\t%s\\t0\\t0\\t0\\t0.0000\\n' "${meta.id}" "${meta.platform}" >> ${prefix}.dehost.stats.tsv
         """
     }

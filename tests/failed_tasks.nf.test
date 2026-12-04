@@ -93,7 +93,7 @@ nextflow_function {
 
         then {
             assert function.success
-            assert function.result == "process\ttag\texit\tattempts\tworkdir\nCHECKM2_PREDICT\tS2\t1\t2\t/w/3\n"
+            assert function.result == "process\ttag\texit_status\tattempts\twork_dir\nCHECKM2_PREDICT\tS2\t1\t2\t/w/3\n"
         }
     }
 }

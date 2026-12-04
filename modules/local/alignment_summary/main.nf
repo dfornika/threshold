@@ -34,7 +34,8 @@ process ALIGNMENT_SUMMARY {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    printf '%s\\t%s\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\n' "${meta.id}" "${meta.platform}" > ${prefix}.alignment_summary.tsv
+    printf 'sample\\tplatform\\talignment_mean_depth_x\\talignment_median_depth_x\\talignment_ref_bases_at_1x_frac\\talignment_ref_bases_at_10x_frac\\talignment_fold_80_penalty\\talignment_reads_aligned_frac\\talignment_median_insert_size_bp\\n' > ${prefix}.alignment_summary.tsv
+    printf '%s\\t%s\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\n' "${meta.id}" "${meta.platform}" >> ${prefix}.alignment_summary.tsv
     printf 'Sample_id\\tRead_type\\tDepth\\n%s\\tshort\\t0\\n' "${meta.id}" > ${prefix}.depth.tsv
     """
 }

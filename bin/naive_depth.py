@@ -11,7 +11,7 @@ depth (see the alignment QC), which is against a reference and per position.
   clean_bases  bases of the reads that flow downstream, after trimming and
                dehosting (the same field of the final pass)
 
-Target size, best available wins (the one used is reported as target_size_source):
+Target size, best available wins (the one used is reported as naive_target_size_source):
   1. sample    the samplesheet's `genome_size` (for amplicon libraries this is
                the size of the target region)
   2. reference the length of the sample's reference genome FASTA
@@ -39,11 +39,11 @@ OUTPUT_FIELDS = [
     "platform",
     "raw_bases",
     "clean_bases",
-    "target_size",
-    "target_size_source",
-    "raw_depth",
-    "clean_depth",
-    "duplication_rate",
+    "naive_target_size_bp",
+    "naive_target_size_source",
+    "naive_raw_depth_x",
+    "naive_clean_depth_x",
+    "fastp_duplication_pct",
 ]
 
 

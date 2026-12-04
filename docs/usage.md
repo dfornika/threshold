@@ -77,7 +77,7 @@ mixed_project,561
 - A project can be listed several times; a sample **matches** if its species-ID hit is within **any** of its project's taxids.
 - Taxids can be at any rank: `543` (Enterobacteriaceae) accepts _E. coli_, _Klebsiella_, _Salmonella_, and so on. This needs a manifest with a `lineage_taxids` column (see below); without one, only exact taxid / species taxid matches are possible.
 - A sample's own `expected_taxid` in the samplesheet takes precedence over its project's taxids.
-- Results record which taxids were used, where they came from (`sample` or `project`) and which one matched: `species_check_expected_taxids`, `species_check_expected_source` and `species_check_matched_taxid` in `sample_summary.csv`.
+- Results record which taxids were used, where they came from (`sample` or `project`) and which one matched: `expected_taxids`, `expected_taxids_source` and `sylph_matched_taxid` in `sample_summary.csv` and the species check table. (`samplesheet_expected_taxid` is only what the samplesheet itself gave, so it is `NA` for a sample whose expectation comes from its project.).
 - The file is checked at startup (`project_id`, integer `expected_taxid`), needs `--species_id_manifest`, and projects with no samples in the run are reported as a warning.
 - Optional `taxon_name` and `taxon_rank` columns (kraken2-style rank codes: `D`, `K`, `P`, `C`, `O`, `F`, `G`, `S`, `S1`) are accepted and validated, but nothing uses them for matching yet.
 - An expected taxid has to exist in the taxonomy of the classifier being checked: sylph results use the manifest's lineage (current NCBI taxonomy, or whichever dump you built it from), kraken2 results the taxonomy of the kraken2 database, which dates from when it was built. A taxid NCBI introduced later, or a species it has since renamed (e.g. SARS-CoV-2's species is now 3418604; older databases have 694009), matches in one and not the other.
@@ -191,10 +191,9 @@ given on one row per group, is the canonical species. In a sample:
   is a member of the group (expected _E. coli_, found _Shigella_: `match`).
   kraken2's expected taxa are widened the same way. Expected taxa above the
   group (a family, say) match as before;
-- the species check still reports the pool's best hit (`species_name`,
-  `accession`), plus `species_group`, `group_species_name` (the canonical
-  species) and `group_n_hits`, and `species_check_group` in
-  `sample_summary.csv`;
+- the species check still reports the pool's best hit (`sylph_top_species_name`,
+  `sylph_top_accession`), plus `species_group`, `species_group_canonical_name`
+  (the canonical species) and `species_group_n_hits`;
 - speccheck gets the sylph profile with each pool as **one** genome named as the
   canonical species (`<id>.sylph_pooled.tsv` in `by_sample/<id>/species_id/`),
   and picks its thresholds, and BUSCO its lineage, by the canonical species.

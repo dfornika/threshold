@@ -455,8 +455,10 @@ is on.
   mean coverage 0.00). So non-paired samples get `--wgs::include-unpaired-reads`
   and Nanopore also `--wgs::min-bq 0` (see `conf/modules.config`).
 - `ALIGNMENT_SUMMARY` (`bin/parse_riker.py`) reduces each sample to one row:
-  `mean_depth`, `median_depth`, `frac_ref_1x`, `frac_ref_10x`,
-  `fold_80_penalty`, `frac_reads_aligned` and `median_insert_size`, collected
+  `alignment_mean_depth_x`, `alignment_median_depth_x`,
+  `alignment_ref_bases_at_1x_frac`, `alignment_ref_bases_at_10x_frac`,
+  `alignment_fold_80_penalty`, `alignment_reads_aligned_frac` and
+  `alignment_median_insert_size_bp`, collected
   into `summary/stage_tables/alignment_summary.tsv` and the `alignment_*` columns of
   `sample_summary.csv`. riker's own files are published to
   `by_sample/<sample>/alignment/`.

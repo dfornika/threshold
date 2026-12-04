@@ -29,7 +29,7 @@ nextflow_process {
         then {
             assert process.success
 
-            // Parse the stats TSV: sample platform input_reads host_reads dehosted_reads percent_host
+            // Parse the stats TSV: sample platform dehost_input_reads dehost_host_reads dehost_retained_reads dehost_host_pct
             def cols = path(process.out.stats.get(0).get(1)).readLines()[1].split('\t')
             def input_reads   = cols[2] as int
             def host_reads    = cols[3] as int

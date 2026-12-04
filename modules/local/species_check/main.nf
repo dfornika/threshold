@@ -51,7 +51,7 @@ process SPECIES_CHECK {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    printf 'sample\\tplatform\\tverdict\\texpected_taxid\\taccession\\tspecies_taxid\\tspecies_name\\tadjusted_ani\\ttaxonomic_abundance\\tn_hits\\texpected_source\\tmatched_taxid\\tsequence_abundance\\tsylph_dbs\\tsylph_classified_pct\\tkraken2_verdict\\tkraken2_matched_taxid\\tkraken2_expected_pct\\tkraken2_classified_pct\\tkraken2_top_taxon\\tkraken2_top_pct\\tkraken2_dbs\\tkraken2_best_db\\tspecies_group\\tgroup_species_name\\tgroup_n_hits\\n' > ${prefix}.species_check.tsv
+    printf 'sample\\tplatform\\tsylph_verdict\\texpected_taxids\\tsylph_top_accession\\tsylph_top_species_taxid\\tsylph_top_species_name\\tsylph_top_adjusted_ani_pct\\tsylph_top_taxonomic_abundance_pct\\tsylph_n_hits\\texpected_taxids_source\\tsylph_matched_taxid\\tsylph_top_sequence_abundance_pct\\tsylph_dbs\\tsylph_classified_pct\\tkraken2_verdict\\tkraken2_matched_taxid\\tkraken2_expected_pct\\tkraken2_classified_pct\\tkraken2_top_taxon\\tkraken2_top_pct\\tkraken2_dbs\\tkraken2_best_db\\tspecies_group\\tspecies_group_canonical_name\\tspecies_group_n_hits\\n' > ${prefix}.species_check.tsv
     printf '%s\\t%s\\tstub\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\t0\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\tNA\\t0\\n' "${meta.id}" "${meta.platform}" >> ${prefix}.species_check.tsv
     cp ${profile} ${prefix}.sylph_pooled.tsv
     """

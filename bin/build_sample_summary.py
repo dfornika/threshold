@@ -8,7 +8,7 @@ at-a-glance table across stages.
 Every stage input is optional: if a stage was skipped (or never reached a
 given sample, e.g. assembly only runs for isolates), its columns are "NA" for
 that row rather than the row being dropped - `--samples` (the samplesheet's
-sample, platform, sample_type, expected_taxid) always determines which rows
+sample, platform, sample_type, samplesheet_expected_taxid) always determines which rows
 exist.
 """
 
@@ -18,65 +18,78 @@ import sys
 
 NA = "NA"
 
-HEADER = [
-    "sample",
-    "platform",
-    "sample_type",
-    "expected_taxid",
-    "project_id",
-    "tags",
-    "dehost_percent_host",
-    "species_check",
-    "species_check_expected_taxids",
-    "species_check_expected_source",
-    "species_check_matched_taxid",
-    "observed_species_name",
-    "species_check_group",
-    "observed_species_taxid",
-    "observed_accession",
-    "observed_adjusted_ani",
-    "observed_taxonomic_abundance",
-    "observed_sequence_abundance",
-    "species_check_sylph_dbs",
-    "species_check_sylph_classified_pct",
-    "species_check_kraken2_verdict",
-    "species_check_kraken2_expected_pct",
-    "species_check_kraken2_classified_pct",
-    "species_check_kraken2_top_taxon",
-    "species_check_kraken2_dbs",
-    "species_check_concordance",
-    "species_id_n_hits",
-    "assembler",
-    "assembly_n_contigs",
-    "assembly_total_length",
-    "assembly_n50",
-    "assembly_genome_fraction",
-    "assembly_completeness",
-    "assembly_contamination",
-    "assembly_features_complete",
-    "assembly_features_partial",
-    "assembly_busco_complete",
-    "assembly_busco_duplicated",
-    "assembly_busco_missing",
-    "assembly_busco_lineage",
-    "raw_bases",
-    "clean_bases",
-    "naive_raw_depth",
-    "naive_clean_depth",
-    "naive_target_size",
-    "naive_target_size_source",
-    "duplication_rate",
-    "alignment_mean_depth",
-    "alignment_median_depth",
-    "alignment_frac_ref_1x",
-    "alignment_frac_ref_10x",
-    "alignment_fold_80_penalty",
-    "alignment_frac_reads_aligned",
-    "alignment_median_insert_size",
-    "speccheck_overall_qc",
-    "speccheck_qualibact_qc",
-    "speccheck_reasons",
-]
+# Each stage's columns in the summary. They have the same names as in that
+# stage's own table (summary/stage_tables/), so a column is found by one name
+# everywhere; the summary just picks the key ones. docs/output.md says what
+# each means.
+STAGE_COLUMNS = {
+    "dehost": ["dehost_host_pct"],
+    "species_check": [
+        "expected_taxids",
+        "expected_taxids_source",
+        "sylph_verdict",
+        "sylph_matched_taxid",
+        "sylph_top_species_name",
+        "species_group",
+        "sylph_top_species_taxid",
+        "sylph_top_accession",
+        "sylph_top_adjusted_ani_pct",
+        "sylph_top_taxonomic_abundance_pct",
+        "sylph_top_sequence_abundance_pct",
+        "sylph_n_hits",
+        "sylph_dbs",
+        "sylph_classified_pct",
+        "kraken2_verdict",
+        "kraken2_expected_pct",
+        "kraken2_classified_pct",
+        "kraken2_top_taxon",
+        "kraken2_dbs",
+    ],
+    "assembly": [
+        "assembler",
+        "assembly_n_contigs",
+        "assembly_total_length_bp",
+        "assembly_n50_bp",
+        "assembly_genome_fraction_pct",
+        "assembly_checkm2_completeness_pct",
+        "assembly_checkm2_contamination_pct",
+        "assembly_quast_genomic_features_complete",
+        "assembly_quast_genomic_features_partial",
+        "assembly_busco_complete_pct",
+        "assembly_busco_duplicated_pct",
+        "assembly_busco_missing_pct",
+        "assembly_busco_lineage",
+    ],
+    "depth": [
+        "raw_bases",
+        "clean_bases",
+        "naive_raw_depth_x",
+        "naive_clean_depth_x",
+        "naive_target_size_bp",
+        "naive_target_size_source",
+        "fastp_duplication_pct",
+    ],
+    "alignment": [
+        "alignment_mean_depth_x",
+        "alignment_median_depth_x",
+        "alignment_ref_bases_at_1x_frac",
+        "alignment_ref_bases_at_10x_frac",
+        "alignment_fold_80_penalty",
+        "alignment_reads_aligned_frac",
+        "alignment_median_insert_size_bp",
+    ],
+}
+
+HEADER = (
+    ["sample", "platform", "sample_type", "samplesheet_expected_taxid", "project_id", "tags"]
+    + STAGE_COLUMNS["dehost"]
+    + STAGE_COLUMNS["species_check"]
+    + ["species_check_concordance"]
+    + STAGE_COLUMNS["assembly"]
+    + STAGE_COLUMNS["depth"]
+    + STAGE_COLUMNS["alignment"]
+    + ["speccheck_overall_qc", "speccheck_qualibact_qc", "speccheck_reasons"]
+)
 
 
 # Verdicts that are a real call about the expected taxa; anything else
@@ -132,7 +145,7 @@ def load_speccheck(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--samples", required=True, help="sample, platform, sample_type, expected_taxid - the anchor row list")
+    ap.add_argument("--samples", required=True, help="sample, platform, sample_type, samplesheet_expected_taxid, project_id, tags - the anchor row list")
     ap.add_argument("--dehost")
     ap.add_argument("--species-check")
     ap.add_argument("--assembly")
@@ -161,67 +174,28 @@ def main():
         dep = depth.get(sample, {})
         sc_qc = speccheck.get(sample, {})
 
-        writer.writerow(
-            {
-                "sample": sample,
-                "platform": row["platform"],
-                "sample_type": row["sample_type"],
-                "expected_taxid": row["expected_taxid"],
-                "project_id": row.get("project_id", NA),
-                "tags": row.get("tags", NA),
-                "dehost_percent_host": d.get("percent_host", NA),
-                "species_check": sc.get("verdict", NA),
-                "species_check_expected_taxids": sc.get("expected_taxid", NA),
-                "species_check_expected_source": sc.get("expected_source", NA),
-                "species_check_matched_taxid": sc.get("matched_taxid", NA),
-                "observed_species_name": sc.get("species_name", NA),
-                "species_check_group": sc.get("species_group", NA),
-                "observed_species_taxid": sc.get("species_taxid", NA),
-                "observed_accession": sc.get("accession", NA),
-                "observed_adjusted_ani": sc.get("adjusted_ani", NA),
-                "observed_taxonomic_abundance": sc.get("taxonomic_abundance", NA),
-                "observed_sequence_abundance": sc.get("sequence_abundance", NA),
-                "species_check_sylph_dbs": sc.get("sylph_dbs", NA),
-                "species_check_sylph_classified_pct": sc.get("sylph_classified_pct", NA),
-                "species_check_kraken2_verdict": sc.get("kraken2_verdict", NA),
-                "species_check_kraken2_expected_pct": sc.get("kraken2_expected_pct", NA),
-                "species_check_kraken2_classified_pct": sc.get("kraken2_classified_pct", NA),
-                "species_check_kraken2_top_taxon": sc.get("kraken2_top_taxon", NA),
-                "species_check_kraken2_dbs": sc.get("kraken2_dbs", NA),
-                "species_check_concordance": concordance(sc.get("verdict", NA), sc.get("kraken2_verdict", NA)),
-                "species_id_n_hits": sc.get("n_hits", NA),
-                "assembler": asm.get("assembler", NA),
-                "assembly_n_contigs": asm.get("n_contigs", NA),
-                "assembly_total_length": asm.get("total_length", NA),
-                "assembly_n50": asm.get("n50", NA),
-                "assembly_genome_fraction": asm.get("genome_fraction", NA),
-                "assembly_completeness": asm.get("completeness", NA),
-                "assembly_contamination": asm.get("contamination", NA),
-                "assembly_features_complete": asm.get("features_complete", NA),
-                "assembly_features_partial": asm.get("features_partial", NA),
-                "assembly_busco_complete": asm.get("busco_complete", NA),
-                "assembly_busco_duplicated": asm.get("busco_duplicated", NA),
-                "assembly_busco_missing": asm.get("busco_missing", NA),
-                "assembly_busco_lineage": asm.get("busco_lineage", NA),
-                "raw_bases": dep.get("raw_bases", NA),
-                "clean_bases": dep.get("clean_bases", NA),
-                "naive_raw_depth": dep.get("raw_depth", NA),
-                "naive_clean_depth": dep.get("clean_depth", NA),
-                "naive_target_size": dep.get("target_size", NA),
-                "naive_target_size_source": dep.get("target_size_source", NA),
-                "duplication_rate": dep.get("duplication_rate", NA),
-                "alignment_mean_depth": aln.get("mean_depth", NA),
-                "alignment_median_depth": aln.get("median_depth", NA),
-                "alignment_frac_ref_1x": aln.get("frac_ref_1x", NA),
-                "alignment_frac_ref_10x": aln.get("frac_ref_10x", NA),
-                "alignment_fold_80_penalty": aln.get("fold_80_penalty", NA),
-                "alignment_frac_reads_aligned": aln.get("frac_reads_aligned", NA),
-                "alignment_median_insert_size": aln.get("median_insert_size", NA),
-                "speccheck_overall_qc": sc_qc.get("overall_qc") or NA,
-                "speccheck_qualibact_qc": sc_qc.get("qualibact_qc") or NA,
-                "speccheck_reasons": sc_qc.get("reason_summary") or NA,
-            }
-        )
+        out = {
+            "sample": sample,
+            "platform": row["platform"],
+            "sample_type": row["sample_type"],
+            "samplesheet_expected_taxid": row["samplesheet_expected_taxid"],
+            "project_id": row.get("project_id", NA),
+            "tags": row.get("tags", NA),
+            "species_check_concordance": concordance(sc.get("sylph_verdict", NA), sc.get("kraken2_verdict", NA)),
+            "speccheck_overall_qc": sc_qc.get("overall_qc") or NA,
+            "speccheck_qualibact_qc": sc_qc.get("qualibact_qc") or NA,
+            "speccheck_reasons": sc_qc.get("reason_summary") or NA,
+        }
+        for stage_rows, columns in (
+            (d, STAGE_COLUMNS["dehost"]),
+            (sc, STAGE_COLUMNS["species_check"]),
+            (asm, STAGE_COLUMNS["assembly"]),
+            (dep, STAGE_COLUMNS["depth"]),
+            (aln, STAGE_COLUMNS["alignment"]),
+        ):
+            for column in columns:
+                out[column] = stage_rows.get(column, NA)
+        writer.writerow(out)
 
 
 if __name__ == "__main__":

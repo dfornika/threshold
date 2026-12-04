@@ -77,7 +77,7 @@ workflow ASSEMBLY_ANALYSIS {
         // GENOME_SIZE runs for every assemble sample.
         //
         def ch_ref_by_id  = ch_sample_reference.map { m, fa -> tuple(m.id, fa) }
-        def ch_taxid_by_id = ch_species_check.map { m, tsv -> tuple(m.id, speciesCheckValue(parseSpeciesCheck(tsv.text), 'species_taxid') ?: 'NA') }
+        def ch_taxid_by_id = ch_species_check.map { m, tsv -> tuple(m.id, speciesCheckValue(parseSpeciesCheck(tsv.text), 'sylph_top_species_taxid') ?: 'NA') }
 
         def ch_size_in = ch_gated.assemble
             .map { meta, _reads -> tuple(meta.id, meta) }
@@ -263,7 +263,8 @@ workflow ASSEMBLY_ANALYSIS {
                 name: 'assembly_summary.tsv',
                 storeDir: "${outdir}/summary/stage_tables",
                 sort: { file -> file.name },   // by file name (= sample), not full work-dir path, so row order is stable across runs
-                seed: "sample\tplatform\tassembler\tn_contigs\ttotal_length\tlargest_contig\tn50\tgenome_fraction\tcompleteness\tcontamination\tfeatures_complete\tfeatures_partial\tbusco_complete\tbusco_duplicated\tbusco_missing\tbusco_lineage\n"
+                keepHeader: true,   // each file has the header; keep it once
+                skip: 1
             )
             .ifEmpty([])
     }
